@@ -5,11 +5,11 @@ rem Keep this window open while you use the app. Close it to stop the app.
 cd /d "%~dp0"
 title The coach - keep this window open
 
-rem Already running? Just open the browser instead of starting a second copy.
+rem Already running? Just open the app window instead of starting a second copy.
 powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:5000/api/config | Out-Null; exit 0 } catch { exit 1 }"
 if %errorlevel%==0 (
-  echo The coach is already running. Opening it in your browser.
-  start "" http://127.0.0.1:5000
+  echo The coach is already running. Opening it.
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0open-app.ps1"
   timeout /t 3 >nul
   exit /b 0
 )
@@ -34,9 +34,9 @@ if not exist "team.env" if not exist ".env" (
   echo.
 )
 
-rem Open the browser as soon as the server is ready (waits up to 30 seconds).
-start "" /b powershell -NoProfile -WindowStyle Hidden -Command ^
-  "for ($i = 0; $i -lt 30; $i++) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:5000/api/config | Out-Null; Start-Process 'http://127.0.0.1:5000'; break } catch { Start-Sleep -Seconds 1 } }"
+rem Open the coach in its own window as soon as the server is ready. It greets you out loud
+rem and starts listening by itself (see open-app.ps1).
+start "" /b powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0open-app.ps1"
 
 echo Starting the coach at http://127.0.0.1:5000
 echo Close this window to stop it.

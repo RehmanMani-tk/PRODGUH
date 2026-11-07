@@ -89,6 +89,7 @@
       flex-direction: column;
       background: var(--bg);
       overflow: hidden;
+      overflow: clip;   /* never scrolls sideways, even when focus moves */
     }
     @media (min-width: 600px) {
       body { background: radial-gradient(circle at 20% 10%, #cfe8dc, transparent 50%),
@@ -281,6 +282,8 @@
                      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s ease; }
     [aria-checked="true"] .switch { background: var(--accent); }
     [aria-checked="true"] .switch::after { transform: translateX(1.25rem); }
+    .mic-test { margin-top: 0.75rem; }
+    #mic-level { width: 100%; height: 1.25rem; margin-top: 0.75rem; }
     .danger { margin-top: 1.5rem; width: 100%; background: var(--surface); color: var(--warn); border-color: var(--warn); }
     .note { color: var(--muted); font-size: 0.9rem; margin-top: 1rem; }
     .voice-help { padding: 0.75rem 1rem; }
@@ -332,6 +335,18 @@
                     -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
     .voice-panel .btn { min-height: 2.75rem; padding: 0 1rem; }
 
+    /* ---------- Start screen (only when the browser blocks sound) ---------- */
+    .start-screen {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; z-index: 10;
+      border: 0; border-radius: inherit;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem;
+      padding: 2rem; text-align: center; background: var(--accent); color: var(--on-accent);
+    }
+    .start-screen svg { width: 5rem; height: 5rem; }
+    .start-big { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+    .start-small { font-size: 1.15rem; }
+    .start-screen:focus-visible { outline: 4px solid var(--on-accent); outline-offset: -12px; }
+
     /* ---------- Toast ---------- */
     .toast {
       position: absolute; left: 50%; top: 1rem; transform: translate(-50%, -1rem);
@@ -357,7 +372,7 @@
         <div class="brand"><span class="dot" aria-hidden="true"></span><span class="app-name">the coach</span></div>
       </div>
       <h1 class="greeting" id="greeting" tabindex="-1">Hello</h1>
-      <p class="sub">Tap Talk and say what you need, or say “help”.</p>
+      <p class="sub">Just talk. I'm listening. Say “help” to hear what you can say.</p>
 
       <div class="hero" id="hero"></div>
 
@@ -453,6 +468,13 @@
           <label for="voice">Voice</label>
           <select id="voice"></select>
         </div>
+        <div class="field">
+          <label for="mic">Microphone</label>
+          <select id="mic"><option value="default">Default microphone</option></select>
+          <button type="button" class="btn ghost block mic-test" id="mic-test">Test my microphone</button>
+          <meter id="mic-level" min="0" max="1" value="0" aria-label="Microphone level" hidden></meter>
+          <p class="note" id="mic-result" aria-live="polite"></p>
+        </div>
       </div>
 
       <div class="group">
@@ -472,8 +494,11 @@
 
       <div class="group voice-help">
         <p><strong>Voice commands</strong></p>
-        <p>Press <strong>Talk</strong> or <kbd>Ctrl</kbd> + <kbd>M</kbd>, wait for the beep, then speak. Press Escape to stop.</p>
+        <p>The app listens all the time, so just talk. After a quiet spell it waits for “hey coach”.
+          Any key interrupts it while it is speaking. Escape, or saying “goodbye”, stops listening;
+          any key starts it again.</p>
         <ul>
+          <li>“Go to sleep” and “Hey coach”</li>
           <li>“Read my balance” or “How am I doing?”</li>
           <li>“Set up my money”</li>
           <li>“My personal plan”</li>
@@ -515,6 +540,14 @@
     <button class="btn ghost" id="vp-stop">Stop</button>
   </div>
 
+  <!-- Only shown if the browser blocks sound until a key is pressed. Covers the whole screen,
+       so any key or a tap anywhere starts the app; a screen reader announces it. -->
+  <button class="start-screen" id="start-screen" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <span class="start-big">Press any key, or tap anywhere, to start.</span>
+    <span class="start-small">Then just talk. Everything works by voice.</span>
+  </button>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="sr-only" id="status" aria-live="polite"></p>
 </div>
@@ -541,6 +574,7 @@
     score: null,
     lang: loadPref("lang", "en-GB"),
     voice: loadPref("voice", "alice"),
+    mic: loadPref("mic", "default"),
     naturalVoice: false,
     autoRead: loadPref("autoRead", true),
     hide: loadPref("hide", false),
@@ -1030,27 +1064,58 @@
   //  2. our own recording. If the browser gives no words but we heard someone
   //     speak, the recording is sent to /api/transcribe and the AI writes the words.
   // We also measure the sound level, to spot a muted or missing microphone.
-  function hear(sid) {
+  // Open the microphone the person chose in Settings (or the default one).
+  async function openMic() {
+    const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    if (state.mic && state.mic !== "default") {
+      try { return await navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: { exact: state.mic } } }); }
+      catch (e) { if (e.name !== "OverconstrainedError" && e.name !== "NotFoundError") throw e; }
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: base });
+  }
+  function micErrorMessage(e) {
+    return e.name === "NotAllowedError"
+      ? "Microphone access is blocked. Click the icon at the left of the address bar and allow the microphone."
+      : e.name === "NotFoundError" ? "I cannot find a microphone. Please plug one in, then try again."
+      : e.name === "NotReadableError" ? "Another app is using the microphone. Close it, then try again."
+      : "I cannot use the microphone right now.";
+  }
+  // A short note of what happened while listening, written to voice-debug.log on this
+  // laptop so problems can be fixed. No audio and no words are included.
+  function logVoice(diag) {
+    try {
+      fetch("/api/voice-log", { method: "POST", headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify(diag), keepalive: true });
+    } catch {}
+  }
+
+  // quiet: no beeps (used while waiting for "hey coach").
+  function hear(sid, { quiet = false } = {}) {
     return new Promise(async (resolve) => {
       if (sid !== sessionId) return resolve(CANCEL);
+      const diag = { browser: navigator.userAgent.replace(/^Mozilla\/5\.0 /, ""), events: [] };
+      const note = (e) => diag.events.push(`${Math.round(performance.now() - started)}ms ${e}`);
+      let started = performance.now();
       let stream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        stream = await openMic();
       } catch (e) {
-        const msg = e.name === "NotAllowedError"
-          ? "Microphone access is blocked. Click the icon at the left of the address bar and allow the microphone."
-          : e.name === "NotFoundError" ? "I cannot find a microphone. Please plug one in, then try again."
-          : "I cannot use the microphone right now.";
+        const msg = micErrorMessage(e);
+        logVoice({ ...diag, micError: e.name });
         toast(msg);
         stopAll();
         speak(msg);
         return resolve(CANCEL);
       }
       if (sid !== sessionId) { stream.getTracks().forEach((t) => t.stop()); return resolve(CANCEL); }
+      const track = stream.getAudioTracks()[0];
+      diag.mic = track ? track.label : "?";
+      diag.micMuted = track ? track.muted : null;
 
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") await audioCtx.resume();
+      diag.audioState = audioCtx.state;
+      diag.sampleRate = audioCtx.sampleRate;
       const source = audioCtx.createMediaStreamSource(stream);
       const proc = audioCtx.createScriptProcessor(4096, 1, 1);
       const silent = audioCtx.createGain();
@@ -1059,29 +1124,38 @@
 
       const chunks = [];
       const bars = document.querySelectorAll("#voice-panel .wave span");
-      const started = performance.now();
-      let noise = Infinity, peak = 0, speech = false, lastLoud = 0;
+      started = performance.now();
+      let noise = Infinity, peak = 0, speech = false, lastLoud = 0, blocks = 0;
       let text = "", done = false, rec = null;
-      let mode = browserSttBroken ? "own" : "browser";  // who decides when the person has finished
+      // Who decides when the person has finished: the browser's listener, or our own
+      // sound-level check. A microphone chosen in Settings can only be used by our own.
+      const chosenMic = state.mic && state.mic !== "default";
+      let mode = browserSttBroken || chosenMic ? "own" : "browser";
+      diag.mode = mode;
 
       proc.onaudioprocess = (e) => {
         if (done) return;
+        blocks++;
         const input = e.inputBuffer.getChannelData(0);
         chunks.push(new Float32Array(input));
         let sum = 0;
         for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
         const level = Math.sqrt(sum / input.length);
-        bars.forEach((b, i) => (b.style.height = `${0.5 + Math.min(1, level * (10 + i * 4)) * 1.5}rem`));
+        bars.forEach((b, i) => (b.style.height = `${0.5 + Math.min(1, level * (14 + i * 6)) * 1.5}rem`));
         const ms = performance.now() - started;
         // Learn the room's background noise from the quietest moment at the start
         // (the quietest, so someone who starts talking straight away is not mistaken for noise).
         if (ms < 450) { noise = Math.min(noise, level); return; }
         peak = Math.max(peak, level);
-        const threshold = Math.min(0.05, Math.max(0.012, (isFinite(noise) ? noise : 0) * 3));
-        if (level > threshold) { speech = true; lastLoud = ms; }
+        // Low floor, so quiet laptop microphones still count as speech.
+        const threshold = Math.min(0.03, Math.max(0.006, (isFinite(noise) ? noise : 0) * 2.5));
+        if (level > threshold) { if (!speech) note("speech started"); speech = true; lastLoud = ms; }
         if (mode === "own") {
           if (speech && ms - lastLoud > 1300) finish();      // they stopped talking
-          else if (!speech && ms > 7000) finish();          // nobody spoke
+          else if (!speech && ms > 8000) finish();          // nobody spoke
+        } else if (speech && !text && ms - lastLoud > 2500) {
+          note("browser gave no words; using backup");
+          finish();                                          // don't wait for a slow browser listener
         }
         if (ms > 15000) finish();                          // never listen for too long
       };
@@ -1095,22 +1169,31 @@
         try { source.disconnect(); proc.disconnect(); silent.disconnect(); } catch {}
         stream.getTracks().forEach((t) => t.stop());
         bars.forEach((b) => (b.style.height = ""));
+        Object.assign(diag, { ms: Math.round(performance.now() - started), blocks, peak: +peak.toFixed(4),
+          noise: isFinite(noise) ? +noise.toFixed(4) : null, speech, browserWords: text.trim().length, endMode: mode });
         if (cancelled || sid !== sessionId) return resolve(CANCEL);
-        beep("end");
-        if (text.trim()) { lastHearProblem = ""; return resolve(text.trim()); }
-        if (!speech) {
-          lastHearProblem = peak < 0.004 ? "silent-mic" : "no-speech";
+        if (!quiet) beep("end");
+        if (text.trim()) { lastHearProblem = ""; logVoice({ ...diag, result: "browser heard words" }); return resolve(text.trim()); }
+        if (peak < 0.002 || blocks < 3) {
+          // track.muted means Windows (or a mute key) is switching the microphone off.
+          lastHearProblem = track && track.muted ? "os-muted" : "silent-mic";
+          logVoice({ ...diag, result: "microphone silent" });
           return resolve(null);
         }
-        // We heard someone, but the browser gave no words: ask the server to listen.
+        // Nobody spoke (just room noise): nothing to send anywhere. This happens a lot
+        // while the app waits, so it is not logged.
+        if (!speech) { lastHearProblem = "no-speech"; return resolve(null); }
+        // Someone spoke but the browser gave no words: let the server listen to the recording.
         voiceUI("thinking", "Working out what you said…");
         try {
           const t = await transcribe(encodeWav(chunks, audioCtx.sampleRate));
-          lastHearProblem = t ? "" : "unclear";
+          lastHearProblem = t ? "" : speech ? "unclear" : "no-speech";
+          logVoice({ ...diag, result: t ? "server heard words" : "server heard nothing", serverWords: t.length });
           if (t) $("vp-sub").textContent = "“" + t + "”";
           resolve(sid !== sessionId ? CANCEL : t || null);
-        } catch {
+        } catch (e) {
           lastHearProblem = "unclear";
+          logVoice({ ...diag, result: "server transcribe failed: " + e.message });
           resolve(sid !== sessionId ? CANCEL : null);
         }
       }
@@ -1120,25 +1203,36 @@
         rec = new Recognition();
         rec.lang = state.lang;
         rec.interimResults = true;
+        rec.onstart = () => note("browser listener started");
+        rec.onaudiostart = () => note("browser got audio");
+        rec.onspeechstart = () => note("browser heard speech");
         rec.onresult = (e) => {
           text = Array.from(e.results).map((r) => r[0].transcript).join("");
           $("vp-sub").textContent = "“" + text + "”";
         };
         rec.onerror = (e) => {
+          note("browser error: " + e.error);
           // These mean the browser's speech service is not usable here (for example Brave,
-          // or no connection to it). Switch to our own recording for the rest of the session.
+          // or no connection to it). Use our own recording for the rest of the session.
           if (["network", "service-not-allowed", "language-not-supported", "audio-capture"].includes(e.error)) {
             browserSttBroken = true;
-            mode = "own";
           }
         };
-        rec.onend = () => { rec = null; if (mode === "browser") finish(); };
+        rec.onend = () => {
+          note("browser listener ended");
+          rec = null;
+          if (done) return;
+          if (text.trim()) return finish();
+          // The browser stopped without words. Don't give up: our own sound-level check
+          // carries on and stops when the person finishes talking (or after 8 seconds).
+          mode = "own";
+        };
       }
-      voiceUI("listening", "Speak now");
-      beep("start");
+      voiceUI("listening", quiet ? "Waiting. Say “hey coach” when you need me." : "I'm listening");
+      if (!quiet) beep("start");
       setTimeout(() => {           // short pause so the beep is not picked up as speech
         if (done || !rec) return;
-        try { rec.start(); } catch { browserSttBroken = true; mode = "own"; rec = null; }
+        try { rec.start(); } catch (e) { note("browser start failed: " + e.name); browserSttBroken = true; mode = "own"; rec = null; }
       }, 250);
     });
   }
@@ -1182,12 +1276,16 @@
     return (data.text || "").trim();
   }
 
+  const OS_MUTED_MESSAGE = "Your microphone is switched off in Windows. Press your laptop's microphone mute key, " +
+    "or open Windows Sound settings, choose your microphone and turn off mute. Then press any key and I will listen again.";
   function notHeardMessage() {
+    if (lastHearProblem === "os-muted") return OS_MUTED_MESSAGE;
     if (lastHearProblem === "silent-mic")
-      return "I could not hear any sound from your microphone. Check it is switched on and not muted, then press Talk again.";
-    if (lastHearProblem === "unclear") return "Sorry, I could not make out what you said. Please press Talk and try again.";
-    return "Sorry, I did not hear anything. Press Talk, wait for the beep, then speak.";
+      return "I cannot hear any sound from your microphone. Check it is switched on and not muted, then press any key and I will listen again.";
+    if (lastHearProblem === "unclear") return "Sorry, I could not make out what you said. Please say it again.";
+    return "Sorry, I did not hear anything. Please say it again.";
   }
+  const micBroken = () => lastHearProblem === "os-muted" || lastHearProblem === "silent-mic";
 
   // ---- Ask a yes or no question out loud. Returns true, false, or null (unclear).
   function parseYesNo(t) {
@@ -1271,14 +1369,13 @@
     return false;
   }
 
-  // ---- Run any voice task. Pressing Talk again, Stop, or Escape cancels it.
+  // ---- Run any voice task. Stop, Escape or saying "goodbye" ends it.
   async function runVoice(task) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       toast("This browser cannot use the microphone. Please try Chrome or Edge.");
       await speak("This browser cannot use the microphone. Please try Chrome or Edge. You can still type.");
       return;
     }
-    if (voiceBusy) { stopAll(); return; }
     stopAll();
     voiceBusy = true;
     const sid = sessionId;
@@ -1291,31 +1388,131 @@
     }
   }
 
-  // ---- The Talk button: listen for one command or question.
-  function talk() {
+  // =====================================================================
+  // HANDS-FREE CONVERSATION
+  // The app talks first and then keeps listening by itself: after every answer it
+  // listens again. If nobody speaks for a while it waits quietly until it hears
+  // "hey coach". Nothing needs to be pressed or read.
+  // =====================================================================
+  const WAKE = /\b(hey coach|hi coach|ok coach|okay coach|hello coach|coach|wake up|i'm back|im back|are you there)\b/i;
+  let convo = { on: false, quiet: false, silences: 0 };
+  let appStarted = false;   // has the app started talking yet (needs one key press if sound is blocked)
+
+  function startConversation({ greet = false, fromKey = false } = {}) {
+    appStarted = true;
+    $("start-screen").hidden = true;
+    document.title = `${$("view-" + current).dataset.title} – ${cap(state.appName)}`;
     runVoice(async (sid) => {
-      const text = await hear(sid);
-      check(sid);
-      if (text === null) return vSpeak(sid, notHeardMessage());
-      await handleCommand(sid, text);
+      convo = { on: true, quiet: false, silences: 0 };
+      if (greet) await vSpeak(sid, greeting());
+      else if (fromKey) await vSpeak(sid, "I'm listening.");
+      // Started from the setup screen: carry on with the setup questions by voice.
+      if (current === "money" && $("review").hidden) await voiceSetup(sid, step);
+      await conversationLoop(sid);
     });
   }
-  $("talk").addEventListener("click", talk);
+  function greeting() {
+    const name = state.profile && state.profile.name ? ` ${state.profile.name}` : "";
+    if (state.profile) return `Hello${name}. I'm listening. Ask me anything about your money, or say help.`;
+    return `Hello, I'm ${state.appName}, your money coach. Everything here works by voice, and I'm listening now. ` +
+      "To get started, say: set up my money. Or ask me any money question. Say help at any time to hear what you can say.";
+  }
+
+  async function conversationLoop(sid) {
+    let quickFails = 0;
+    while (true) {
+      check(sid);
+      const quiet = convo.quiet;
+      const t0 = performance.now();
+      let said = await hear(sid, { quiet });
+      check(sid);
+
+      if (said === null) {
+        if (micBroken()) {                       // the microphone is off: say so, then wait for a key
+          await vSpeak(sid, notHeardMessage());
+          convo.on = false;
+          return;
+        }
+        // Guard against a listening loop that fails instantly over and over.
+        quickFails = performance.now() - t0 < 1000 ? quickFails + 1 : 0;
+        if (quickFails >= 3) {
+          await vSpeak(sid, "Sorry, listening is not working right now. Press any key to try again.");
+          convo.on = false;
+          return;
+        }
+        if (!quiet && lastHearProblem === "unclear") { await vSpeak(sid, notHeardMessage()); continue; }
+        if (!quiet && ++convo.silences >= 2) {
+          convo.quiet = true;
+          await vSpeak(sid, "I'll wait quietly. Just say: hey coach, when you need me.");
+        }
+        continue;
+      }
+
+      if (quiet) {
+        if (!WAKE.test(said)) continue;          // ignore talk that is not meant for the app
+        convo.quiet = false;
+        said = said.replace(WAKE, " ").replace(/^[\s,.!?]+|[\s,.!?]+$/g, "");
+        if (!said) { beep("start"); await vSpeak(sid, "Yes? I'm listening."); convo.silences = 0; continue; }
+      }
+      convo.silences = 0;
+      const outcome = await handleCommand(sid, said);
+      if (outcome === "sleep") convo.quiet = true;
+      if (outcome === "end") { convo.on = false; return; }
+    }
+  }
+
+  // The round button in the middle (for sighted helpers): start or stop listening.
+  $("talk").addEventListener("click", () => (voiceBusy ? stopAll() : startConversation({ fromKey: true })));
   $("vp-stop").addEventListener("click", stopAll);
+
+  // Keyboard: any key starts the app (if sound was blocked) or starts listening again;
+  // any key while the app is talking interrupts it; Escape stops listening.
+  const typingIn = (el) => el && (el.matches("input, select, textarea") || el.isContentEditable);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") stopAll();
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "m") { e.preventDefault(); talk(); }
+    if (e.key === "Escape") { stopAll(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "m") {
+      e.preventDefault();
+      voiceBusy ? stopAll() : startConversation({ fromKey: true });
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey || ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+    if (!appStarted) { e.preventDefault(); startConversation({ greet: true }); return; }
+    if (typingIn(e.target) || (e.target.closest && e.target.closest("button, a, [role=switch], [role=radio]"))) return;
+    if (currentAudio || (window.speechSynthesis && speechSynthesis.speaking)) { e.preventDefault(); stopSpeaking(); return; }
+    if (!voiceBusy && (e.key === " " || e.key === "Enter")) { e.preventDefault(); startConversation({ fromKey: true }); }
+  });
+  // A tap anywhere on the start screen starts the app.
+  $("start-screen").addEventListener("click", () => startConversation({ greet: true }));
+
+  // Stop listening when the app is in the background; carry on when it comes back.
+  let resumeOnReturn = false;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { resumeOnReturn = voiceBusy; stopAll(); }
+    else if (resumeOnReturn) { resumeOnReturn = false; startConversation({ fromKey: true }); }
   });
 
-  const HELP = "You can say: read my balance, or how am I doing. Set up my money. My personal plan. " +
-    "My rent is, then an amount. Hide amounts, or show amounts. Go home, open coach, my money, or settings. " +
-    "Bigger text. Repeat. Stop. Or just ask me any question about money, like: can I afford a new phone?";
+  const HELP = "I'm always listening, so just talk. You can say: read my balance, or how am I doing. Set up my money. " +
+    "My personal plan. My rent is, then an amount. Hide amounts, or show amounts. Go home, open coach, my money, or settings. " +
+    "Bigger text. Repeat. Go to sleep, to make me wait quietly, and hey coach, to wake me. Goodbye, to stop listening. " +
+    "Or just ask me any question about money, like: can I afford a new phone?";
 
   // Fixed commands are matched here, in English. Anything else goes to the AI coach as a question.
+  // Returns "sleep" or "end" when the conversation should pause or finish.
   async function handleCommand(sid, said) {
     const t = said.toLowerCase().replace(/[.,!?'’]/g, "").replace(/\s+/g, " ").trim();
 
-    if (/^(stop|cancel|never ?mind|quiet|be quiet|shut up)$/.test(t)) return stopAll();
+    if (/^(stop|cancel|never ?mind|quiet|be quiet|shut up|okay|ok|thanks|thank you)$/.test(t)) {
+      await vSpeak(sid, "Okay.");
+      return;
+    }
+    if (/^(go to sleep|sleep|stop listening|pause|wait|hold on|give me a minute|not now)$/.test(t)) {
+      await vSpeak(sid, "Okay, I'll wait quietly. Say: hey coach, when you need me.");
+      return "sleep";
+    }
+    if (/^(goodbye|bye|bye bye|good bye|turn off|switch off|close|exit|that's all|thats all|im done|i'm done)$/.test(t)) {
+      await vSpeak(sid, "Goodbye. I've stopped listening. Press any key when you want me again.");
+      return "end";
+    }
     if (/^(help|what can i say|what can you do|commands|list commands|options)$/.test(t)) return vSpeak(sid, HELP);
     if (/^(repeat|repeat that|say that again|again|pardon|come again)$/.test(t))
       return vSpeak(sid, lastSpoken || "There is nothing to repeat yet.");
@@ -1327,7 +1524,7 @@
       show("home"); return vSpeak(sid, "Home.");
     }
     if (/^((go|take me)( to)? |open )?(the )?(coach|chat)( screen| page)?$/.test(t)) {
-      show("coach"); return vSpeak(sid, "Coach. Press Talk and ask me anything about your money.");
+      show("coach"); return vSpeak(sid, "Coach. Ask me anything about your money.");
     }
     if (/^((go|take me)( to)? |open )?(the )?settings$/.test(t)) {
       show("settings"); return vSpeak(sid, "Settings.");
@@ -1411,11 +1608,11 @@
       const said = await hear(sid);
       check(sid);
       if (said === null) {
-        if (lastHearProblem === "silent-mic") { await vSpeak(sid, notHeardMessage()); throw CANCEL; }
+        if (micBroken()) { await vSpeak(sid, notHeardMessage()); throw CANCEL; }
         prompt = "Sorry, I did not hear you. " + (s.voice || s.q);
         continue;
       }
-      if (/^(stop|cancel)$/i.test(said.trim())) { stopAll(); throw CANCEL; }
+      if (/^(stop|cancel|stop the setup|stop setup|that's enough|later)[.!]?$/i.test(said.trim())) throw SETUP_STOP;
       const skipWords = /\b(skip|none|nothing|no|zero|nil|not really|no deadline|don't know)\b/i;
 
       if (s.type === "yesno") {
@@ -1454,10 +1651,15 @@
       $("answer").value = "";
       prompt = "Okay, let's try again. " + s.q;
     }
-    await vSpeak(sid, "Let's stop voice for now. You can type your answer in the box instead.");
-    ($("answer") || $("step-q")).focus();
-    throw CANCEL;
+    // Three tries without a clear answer: skip it (it can be changed later), unless it is needed.
+    if (s.required) {
+      await vSpeak(sid, "I'm having trouble hearing that one. Let's stop the setup for now.");
+      throw SETUP_STOP;
+    }
+    await vSpeak(sid, "I'm having trouble hearing that one, so let's skip it. You can change it later.");
+    return s.type === "yesno" ? false : s.type === "text" || s.type === "choice" ? "" : 0;
   }
+  const SETUP_STOP = Symbol("setup stop");
 
   // Show a spoken choice on screen too.
   function tick(value) {
@@ -1466,18 +1668,26 @@
   }
 
   // ---- Full setup by voice: one question at a time, each answer checked.
-  async function voiceSetup(sid) {
-    draft = { ...(state.profile || {}) };
-    step = 0;
-    show("money", { focus: false });
-    $("review").hidden = true;
-    $("stepper").hidden = false;
-    renderStep(1);
-    await vSpeak(sid, `Hello, I'm ${state.appName}. Let's get to know your money. I will ask a few short questions, ` +
-                      "one at a time, and check your answers. Say skip if one does not apply. Press Stop at any time.");
-    for (step = 0; step < STEPS.length; step = nextIndex(step, 1)) {
-      renderStep(step === 0 ? 0 : 1);
-      draft[STEPS[step].key] = await askStepByVoice(sid, STEPS[step]);
+  // from: carry on from this question (when voice starts on the setup screen); otherwise start fresh.
+  async function voiceSetup(sid, from = null) {
+    if (from == null) {
+      draft = { ...(state.profile || {}) };
+      show("money", { focus: false });
+      $("review").hidden = true;
+      $("stepper").hidden = false;
+      step = 0;
+      renderStep(1);
+      await vSpeak(sid, "Let's get to know your money. I will ask a few short questions, one at a time, " +
+                        "and check your answers with you. Say skip if one does not apply, or stop to finish early.");
+    }
+    try {
+      for (step = from || 0; step < STEPS.length; step = nextIndex(step, 1)) {
+        renderStep(step === 0 ? 0 : 1);
+        draft[STEPS[step].key] = await askStepByVoice(sid, STEPS[step]);
+      }
+    } catch (e) {
+      if (e !== SETUP_STOP) throw e;
+      return vSpeak(sid, "Okay, I've stopped the setup. Say: set up my money, whenever you want to finish it.");
     }
     step = STEPS.length - 1;
     showReview(true);
@@ -1493,14 +1703,8 @@
     await vSpeak(sid, "Okay. Say: read my balance to hear your summary, or ask me any question.");
   }
 
-  // "Answer by voice" button on the My money screen: voice for just this question.
-  $("say").addEventListener("click", () => runVoice(async (sid) => {
-    const s = STEPS[step];
-    const v = await askStepByVoice(sid, s);
-    draft[s.key] = v;
-    if ($("answer")) $("answer").value = v;
-    goNext();
-  }));
+  // "Answer by voice" on the setup screen (for sighted helpers): carry on the setup by voice from here.
+  $("say").addEventListener("click", () => startConversation());
 
   // ---- Questions for the AI coach by voice. The answer is always read out (after the privacy check).
   async function askByVoice(sid, question) {
@@ -1512,12 +1716,7 @@
     if (state.profile && !(await ensurePrivate(sid))) return;
     await vSpeak(sid, result.reply);
   }
-  $("ask-mic").addEventListener("click", () => runVoice(async (sid) => {
-    const said = await hear(sid);
-    check(sid);
-    if (said === null) return vSpeak(sid, notHeardMessage());
-    await askByVoice(sid, said);
-  }));
+  $("ask-mic").addEventListener("click", () => startConversation({ fromKey: true }));
 
   // ---------- Coach chat ----------
   let greeted = false;
@@ -1638,6 +1837,68 @@
     speak(`This is the voice you chose${state.profile && state.profile.name ? ", " + state.profile.name : ""}.`);
   });
 
+  // ---- Microphone choice and test
+  async function fillMics() {
+    const sel = $("mic");
+    try {
+      const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+      sel.innerHTML = '<option value="default">Default microphone</option>';
+      devices.filter((d) => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications")
+        .forEach((d, i) => sel.add(new Option(d.label || `Microphone ${i + 1}`, d.deviceId)));
+    } catch {}
+    sel.value = [...sel.options].some((o) => o.value === state.mic) ? state.mic : "default";
+  }
+  $("mic").addEventListener("change", (e) => { state.mic = e.target.value; savePref("mic", state.mic); });
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener)
+    navigator.mediaDevices.addEventListener("devicechange", fillMics);
+
+  $("mic-test").addEventListener("click", async () => {
+    const btn = $("mic-test"), out = $("mic-result"), meter = $("mic-level");
+    stopAll();
+    btn.disabled = true;
+    let stream;
+    try { stream = await openMic(); }
+    catch (e) { const m = micErrorMessage(e); out.textContent = m; speak(m); btn.disabled = false; return; }
+    await fillMics();   // device names are only available after permission
+    const testTrack = stream.getAudioTracks()[0] || {};
+    const label = testTrack.label || "your microphone";
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    src.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let peak = 0;
+    out.textContent = `Listening with ${label}. Say something for a few seconds.`;
+    meter.hidden = false;
+    const end = performance.now() + 4000;
+    await new Promise((done) => {
+      const tickLevel = () => {
+        analyser.getFloatTimeDomainData(buf);
+        let s = 0;
+        for (const v of buf) s += v * v;
+        const rms = Math.sqrt(s / buf.length);
+        peak = Math.max(peak, rms);
+        meter.value = Math.min(1, rms * 12);
+        if (performance.now() < end) requestAnimationFrame(tickLevel); else done();
+      };
+      tickLevel();
+    });
+    src.disconnect();
+    stream.getTracks().forEach((t) => t.stop());
+    meter.hidden = true;
+    const msg = peak < 0.002 && testTrack.muted ? OS_MUTED_MESSAGE
+      : peak < 0.002
+      ? `I could not hear any sound from ${label}. Choose a different microphone above, or check the Windows sound settings.`
+      : peak < 0.006 ? `I can hear ${label}, but only very quietly. Try speaking closer to it, or choose a different microphone.`
+      : `Good, I can hear you clearly with ${label}.`;
+    out.textContent = msg;
+    logVoice({ micTest: true, mic: label, peak: +peak.toFixed(4) });
+    btn.disabled = false;
+    speak(msg);
+  });
+
   function clearProfile() {
     state.profile = null;
     state.forecast = null;
@@ -1668,6 +1929,27 @@
   });
 
   // ---------- Start up ----------
+  // If the browser lets the app play sound straight away (start.bat opens it that way),
+  // it greets the person and starts listening at once. Otherwise one key press or tap is
+  // needed first, because browsers block sound until then.
+  async function soundAllowed() {
+    try {   // Firefox can simply tell us
+      if (navigator.getAutoplayPolicy) return navigator.getAutoplayPolicy("mediaelement") === "allowed";
+    } catch {}
+    try {   // Chrome and Edge: sound is allowed if the audio system starts without a key press
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state !== "running") {
+        await Promise.race([audioCtx.resume(), new Promise((r) => setTimeout(r, 400))]);
+      }
+      return audioCtx.state === "running";
+    } catch { return false; }
+  }
+  async function boot() {
+    if (await soundAllowed()) { startConversation({ greet: true }); return; }
+    document.title = `Press any key to start – ${cap(state.appName)}`;
+    $("start-screen").hidden = false;
+    $("start-screen").focus({ preventScroll: true });
+  }
   fetch("/api/config")
     .then((r) => r.json())
     .then((cfg) => {
@@ -1686,10 +1968,12 @@
       if (![...vs.options].some((o) => o.value === state.voice)) state.voice = vs.options[0].value;
       vs.value = state.voice;
       show(current, { focus: false });
+      boot();
     })
     .catch(() => toast("Could not reach the server. Is it running?"));
 
   if ("speechSynthesis" in window) speechSynthesis.getVoices();  // start loading voices early
+  if (navigator.mediaDevices) fillMics();
   applySettings();
   renderHome();
 </script>

@@ -12,8 +12,17 @@ The app has no name yet. The name lives in one place: `APP_NAME` at the top of
 ## Run it
 
 **Easy way:** double-click `start.bat` in File Explorer. It sets everything up
-the first time, starts the app and opens it in your browser. Keep the black
-window open while you use the app; close it to stop.
+the first time, starts the app and opens it in its own window (see
+`open-app.ps1`). The coach greets you out loud and starts listening straight
+away: nothing to find or press. Keep the black window open while you use the
+app; close it to stop.
+
+`open-app.ps1` opens Edge (or Chrome) in app mode with its own separate profile
+(`%LOCALAPPDATA%\TheCoachApp`), allowed to play sound and use the microphone
+without a pop-up. Those settings only apply to that window, never to normal
+browsing. If the app is opened in a normal browser tab instead, sound is
+blocked until the first key press, so it shows one full-screen button: "Press
+any key, or tap anywhere, to start" (a screen reader announces it).
 
 **Keys:** nothing to set up. Shared team keys for Google AI (`GEMINI_API_KEY`)
 and ElevenLabs (`ELEVENLABS_API_KEY`) live in `team.env`, which is committed to
@@ -112,9 +121,21 @@ is told to base its answer on that verdict, so it never does sums itself.
 - **Accessibility:** 18px text (21px with "Larger text"), strong contrast in light and dark mode, every control labelled, statuses as words not just colours, focus moves to each new screen's heading, Escape stops speech.
 - **Privacy:** answers live only in the page's memory, so closing the tab clears them. Only settings are remembered.
 
-### Voice commands
+### Hands-free conversation
 
-Press **Talk** (or Ctrl+M), wait for the beep, speak. A second beep means it stopped listening.
+The app is voice-first: it talks first and keeps listening by itself.
+
+- After every answer it listens again (a short beep means "your turn"). No button needs pressing.
+- After two quiet spells it says "I'll wait quietly" and waits, without beeps, for **"hey coach"**.
+  "Go to sleep" does the same straight away.
+- "Goodbye" (or Escape) stops listening; any key starts it again.
+- Any key while it is talking interrupts it.
+- While waiting, room noise is not sent anywhere: a recording only goes to the server if
+  someone actually spoke and the browser could not make out the words.
+- It stops listening when the window is in the background and carries on when it comes back.
+- The round button in the middle and Ctrl+M still work, for sighted helpers.
+
+### Voice commands
 
 | Say | What happens |
 |---|---|
@@ -122,7 +143,9 @@ Press **Talk** (or Ctrl+M), wait for the beep, speak. A second beep means it sto
 | "Set up my money" | The setup conversation, out loud. |
 | "My personal plan" | The coach's personal plan for what you want help with. |
 | "My rent is 650", "Set bills to 200", "I earn two thousand", "I owe 2000" | Changes one figure after you say yes. |
-| "Hide amounts" / "Show amounts", "Bigger text", "Go home", "Open coach", "Settings", "Repeat", "Help", "Stop" | As it says. |
+| "Hide amounts" / "Show amounts", "Bigger text", "Go home", "Open coach", "Settings", "Repeat", "Help" | As it says. |
+| "Go to sleep" / "Hey coach" / "Goodbye" | Wait quietly / wake up / stop listening. |
+| "Stop" during setup | Ends the setup early; the conversation carries on. |
 | Anything else, e.g. "Can I afford a new phone?" | Goes to the AI coach and the answer is read aloud. Works in every language in the picker. |
 
 How voice is built (static/index.html): `speak()` is the only place that talks

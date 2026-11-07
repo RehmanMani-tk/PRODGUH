@@ -8,6 +8,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -706,6 +707,25 @@ def speak():
         app.logger.exception("ElevenLabs request failed")
         return jsonify({"error": "The natural voice is not available right now."}), 502
     return Response(audio, mimetype="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+
+VOICE_LOG = HERE / "voice-debug.log"
+
+
+@app.post("/api/voice-log")
+def voice_log():
+    """Notes from the page about each time it listened (levels, events, no audio, no words).
+
+    Written to voice-debug.log on this laptop only, to help fix microphone problems.
+    """
+    data = request.get_json(silent=True)
+    if isinstance(data, dict):
+        entry = {"time": datetime.now().isoformat(timespec="seconds")}
+        for key, value in list(data.items())[:30]:
+            entry[str(key)[:40]] = value if isinstance(value, (int, float, bool)) or value is None else str(value)[:600]
+        with open(VOICE_LOG, "a", encoding="utf-8") as log:
+            log.write(json.dumps(entry) + "\n")
+    return ("", 204)
 
 
 @app.post("/api/transcribe")
