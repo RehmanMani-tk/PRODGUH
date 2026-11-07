@@ -11,8 +11,15 @@ The app has no name yet. The name lives in one place: `APP_NAME` at the top of
 
 **Easy way:** double-click `start.bat` in File Explorer. It sets everything up
 the first time, starts the app and opens it in your browser. Keep the black
-window open while you use the app; close it to stop. (You still need a `.env`
-file with your key, see below.)
+window open while you use the app; close it to stop.
+
+**API key:** nothing to set up. A shared team key lives in `team.env`, which is
+committed to this **private** repo, so the app works straight after `git pull`.
+If you put your own key in `.env` (never shared), yours is used instead.
+
+> **Before this repo is ever made public** (for example for hackathon judging):
+> delete `team.env`, delete that key in Google AI Studio, and make a new one.
+> Deleting the file is not enough on its own, because old commits still contain it.
 
 **By hand:** you need Python 3.11 or newer.
 

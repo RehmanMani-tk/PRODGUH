@@ -26,10 +26,12 @@ if not exist ".venv\Scripts\python.exe" (
   ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 )
 
-if not exist ".env" (
-  echo No .env file found. Copy .env.example to .env and put your API key in it.
-  pause
-  exit /b 1
+rem The API key comes from team.env (shared in the repo) or a personal .env.
+rem Nothing to set up by hand. Only warn if both are missing.
+if not exist "team.env" if not exist ".env" (
+  echo  Warning: no API key file found ^(team.env or .env^). Try  git pull  first.
+  echo  The app will open, but the coach cannot answer without a key.
+  echo.
 )
 
 rem Open the browser as soon as the server is ready (waits up to 30 seconds).

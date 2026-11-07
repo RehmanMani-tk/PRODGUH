@@ -5,13 +5,15 @@ Run:  .venv\\Scripts\\python server.py   then open http://localhost:5000
 import math
 import os
 import re
+from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 from google import genai
 from google.genai import errors, types
 
-load_dotenv()
+HERE = Path(__file__).resolve().parent
+load_dotenv(HERE / ".env")  # personal settings (never shared)
 
 # ---------------------------------------------------------------------------
 # The ONE place to change the app's name. The web page reads it from /api/config.
@@ -30,8 +32,21 @@ MODELS = (
 )
 TIMEOUT_MS = 30_000  # give up after 30 seconds rather than leave the user waiting
 
-# Accept either name so existing .env files keep working.
-API_KEY = os.getenv("GEMMA_API_KEY") or os.getenv("GEMINI_API_KEY")
+def find_api_key():
+    """Use a personal key from .env first, then the shared team key in team.env.
+
+    Skips the "your-key-here" placeholder. Accepts GEMMA_API_KEY or GEMINI_API_KEY.
+    """
+    sources = (os.environ, dotenv_values(HERE / ".env"), dotenv_values(HERE / "team.env"))
+    for source in sources:
+        for name in ("GEMMA_API_KEY", "GEMINI_API_KEY"):
+            value = (source.get(name) or "").strip()
+            if value and value != "your-key-here":
+                return value
+    return None
+
+
+API_KEY = find_api_key()
 
 LANGUAGES = {
     "en-GB": "English",
