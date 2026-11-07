@@ -9,7 +9,12 @@ The app has no name yet. The name lives in one place: `APP_NAME` at the top of
 
 ## Run it
 
-You need Python 3.11 or newer.
+**Easy way:** double-click `start.bat` in File Explorer. It sets everything up
+the first time, starts the app and opens it in your browser. Keep the black
+window open while you use the app; close it to stop. (You still need a `.env`
+file with your key, see below.)
+
+**By hand:** you need Python 3.11 or newer.
 
 ```
 py -m venv .venv
