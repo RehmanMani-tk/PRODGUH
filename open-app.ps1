@@ -10,11 +10,14 @@
 
 $url = "http://localhost:5000"   # localhost, not 127.0.0.1: face unlock (passkeys) needs a site name
 
-# Wait (up to 30 seconds) until the coach's server is ready.
-for ($i = 0; $i -lt 30; $i++) {
-  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 "http://127.0.0.1:5000/api/config" | Out-Null; break }
+# Wait (up to 60 seconds) until the coach's server is ready. If it never starts, open
+# nothing: the black start window shows the reason instead of an "unable to reach" page.
+$ready = $false
+for ($i = 0; $i -lt 60; $i++) {
+  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 "http://127.0.0.1:5000/api/config" | Out-Null; $ready = $true; break }
   catch { Start-Sleep -Seconds 1 }
 }
+if (-not $ready) { exit 1 }
 
 $candidates = @(
   "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
