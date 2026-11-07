@@ -1,2 +1,11 @@
 # Personal Claude Code overrides (not shared)
 .claude/settings.local.json
+
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
