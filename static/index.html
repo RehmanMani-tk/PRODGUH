@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The coach</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #000000;
+      --muted: #333333;
+      --accent: #0b3d91;
+      --accent-text: #ffffff;
+      --focus: #ff6a00;
+      --border: #000000;
+      --error: #a30000;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --text: #ffffff;
+        --muted: #e0e0e0;
+        --accent: #ffd60a;
+        --accent-text: #000000;
+        --focus: #00e5ff;
+        --border: #ffffff;
+        --error: #ff8a8a;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { font-size: 125%; } /* bigger base text; still respects the user's zoom */
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 32rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
+    h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; text-transform: capitalize; }
+    h2 { font-size: 1.25rem; margin: 1.5rem 0 0.5rem; }
+    label { display: block; font-weight: 600; margin-top: 1rem; }
+    input, select, textarea, button { font: inherit; }
+    input, select, textarea {
+      width: 100%;
+      min-height: 3rem;
+      padding: 0.5rem 0.75rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 0.5rem;
+    }
+    textarea { min-height: 5rem; resize: vertical; }
+    .money { position: relative; }
+    .money span {
+      position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .money input { padding-left: 2rem; }
+    fieldset { border: 0; padding: 0; margin: 0; }
+    legend { font-size: 1.25rem; font-weight: 700; margin-top: 1.5rem; padding: 0; }
+    button {
+      min-height: 3rem;
+      padding: 0.5rem 1.25rem;
+      border-radius: 0.5rem;
+      border: 2px solid var(--accent);
+      cursor: pointer;
+    }
+    .primary { width: 100%; margin-top: 1.5rem; background: var(--accent); color: var(--accent-text); font-weight: 700; }
+    .secondary { background: var(--bg); color: var(--text); border-color: var(--border); }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; }
+    .row button { flex: 1 1 8rem; }
+    :focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+    .hint { color: var(--muted); font-size: 0.9rem; margin: 0.25rem 0 0; }
+    #error { color: var(--error); font-weight: 700; }
+    #reply { white-space: pre-wrap; font-size: 1.1rem; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="app-name">The coach</h1>
+
+  <label for="language">Language</label>
+  <select id="language"></select>
+
+  <form id="money-form" novalidate>
+    <fieldset>
+      <legend>Each month</legend>
+
+      <label for="income">Income</label>
+      <div class="money"><span aria-hidden="true">£</span>
+        <input id="income" name="income" inputmode="decimal" autocomplete="off" aria-describedby="income-hint"></div>
+      <p class="hint" id="income-hint">Wages, benefits and any other money coming in.</p>
+
+      <label for="bills">Bills</label>
+      <div class="money"><span aria-hidden="true">£</span>
+        <input id="bills" name="bills" inputmode="decimal" autocomplete="off" aria-describedby="bills-hint"></div>
+      <p class="hint" id="bills-hint">Rent, energy, phone, council tax.</p>
+
+      <label for="food_travel">Food and travel</label>
+      <div class="money"><span aria-hidden="true">£</span>
+        <input id="food_travel" name="food_travel" inputmode="decimal" autocomplete="off"></div>
+
+      <label for="other">Other spending</label>
+      <div class="money"><span aria-hidden="true">£</span>
+        <input id="other" name="other" inputmode="decimal" autocomplete="off"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Savings</legend>
+
+      <label for="savings">Savings now</label>
+      <div class="money"><span aria-hidden="true">£</span>
+        <input id="savings" name="savings" inputmode="decimal" autocomplete="off"></div>
+
+      <label for="goal">Savings goal</label>
+      <div class="money"><span aria-hidden="true">£</span>
+        <input id="goal" name="goal" inputmode="decimal" autocomplete="off" aria-describedby="goal-hint"></div>
+      <p class="hint" id="goal-hint">Leave empty if you do not have a goal.</p>
+    </fieldset>
+
+    <label for="question">What would you like help with?</label>
+    <textarea id="question" name="question" maxlength="500"
+      aria-describedby="question-hint"></textarea>
+    <p class="hint" id="question-hint">Optional. Type, or use the speak button.</p>
+    <div class="row">
+      <button type="button" class="secondary" id="mic" aria-pressed="false">Speak my question</button>
+    </div>
+
+    <button type="submit" class="primary" id="submit">Get my plan</button>
+  </form>
+
+  <p id="error" role="alert"></p>
+  <p id="status" class="sr-only" aria-live="polite"></p>
+
+  <section id="result" hidden aria-labelledby="result-heading">
+    <h2 id="result-heading" tabindex="-1">Your plan</h2>
+    <p id="reply"></p>
+    <div class="row">
+      <button type="button" class="secondary" id="speak">Read aloud</button>
+      <button type="button" class="secondary" id="stop">Stop reading</button>
+    </div>
+    <p class="hint">Press Escape to stop reading at any time.</p>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const form = $("money-form");
+  const langSelect = $("language");
+  const fields = ["income", "bills", "food_travel", "other", "savings", "goal"];
+  let lastReply = "";
+
+  // --- App name and languages come from the server (one place to change them).
+  fetch("/api/config")
+    .then((r) => r.json())
+    .then((cfg) => {
+      const name = cfg.appName.charAt(0).toUpperCase() + cfg.appName.slice(1);
+      document.title = name;
+      $("app-name").textContent = name;
+      for (const [code, label] of Object.entries(cfg.languages)) {
+        langSelect.add(new Option(label, code));
+      }
+    })
+    .catch(() => showError("Could not reach the server. Is it running?"));
+
+  langSelect.addEventListener("change", () => {
+    document.documentElement.lang = langSelect.value;
+  });
+
+  function status(msg) { $("status").textContent = msg; }
+  function showError(msg) { $("error").textContent = msg; }
+
+  // --- Speech output (browser voice; ElevenLabs comes in a later step).
+  function speak(text) {
+    if (!("speechSynthesis" in window) || !text) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = langSelect.value;
+    const voice = speechSynthesis.getVoices().find((v) => v.lang === u.lang)
+      || speechSynthesis.getVoices().find((v) => v.lang.startsWith(u.lang.slice(0, 2)));
+    if (voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  }
+  function stopSpeaking() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+
+  $("speak").addEventListener("click", () => speak(lastReply));
+  $("stop").addEventListener("click", stopSpeaking);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") stopSpeaking(); });
+
+  // --- Speech input for the question (hidden if the browser cannot do it).
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = $("mic");
+  if (!Recognition) {
+    mic.hidden = true;
+    $("question-hint").textContent = "Optional. Type your question.";
+  } else {
+    let rec = null;
+    mic.addEventListener("click", () => {
+      if (rec) { rec.stop(); return; }
+      stopSpeaking();
+      rec = new Recognition();
+      rec.lang = langSelect.value;
+      rec.interimResults = false;
+      rec.onstart = () => {
+        mic.textContent = "Stop listening";
+        mic.setAttribute("aria-pressed", "true");
+        status("Listening. Say your question.");
+      };
+      rec.onresult = (e) => {
+        const said = e.results[0][0].transcript;
+        const q = $("question");
+        q.value = (q.value ? q.value + " " : "") + said;
+        status("I heard: " + said);
+      };
+      rec.onerror = (e) => {
+        status("");
+        showError(e.error === "not-allowed"
+          ? "Microphone access was blocked. You can type instead."
+          : "Sorry, I did not catch that. Please try again or type.");
+      };
+      rec.onend = () => {
+        mic.textContent = "Speak my question";
+        mic.setAttribute("aria-pressed", "false");
+        rec = null;
+      };
+      rec.start();
+    });
+  }
+
+  // --- Send the form to the coach.
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    showError("");
+    stopSpeaking();
+
+    const body = { language: langSelect.value, question: $("question").value };
+    for (const f of fields) body[f] = $(f).value;
+
+    if (!body.income.trim()) {
+      showError("Please enter your monthly income.");
+      $("income").focus();
+      return;
+    }
+
+    const btn = $("submit");
+    btn.disabled = true;
+    btn.textContent = "Thinking…";
+    status("Thinking. This can take a few seconds.");
+
+    try {
+      const res = await fetch("/api/coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || "Something went wrong.");
+
+      lastReply = data.reply;
+      $("reply").textContent = data.reply;
+      $("result").hidden = false;
+      $("result-heading").focus();   // move screen reader focus to the answer
+      status("");
+      speak(data.reply);
+    } catch (err) {
+      showError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Get my plan";
+    }
+  });
+</script>
+</body>
+</html>
