@@ -210,16 +210,33 @@ def config():
     return jsonify({"appName": APP_NAME, "languages": LANGUAGES})
 
 
-@app.post("/api/coach")
-def coach():
-    data = request.get_json(silent=True) or {}
-
+def read_amounts(data):
+    """Check every money field. Returns (amounts, None) or (None, error message)."""
     amounts = {}
     for field in MONEY_FIELDS:
         amount = parse_amount(data.get(field))
         if amount is None:
-            return jsonify({"error": f"Please check the amount for {field}."}), 400
+            return None, f"Please check the amount for {field.replace('_', ' and ')}."
         amounts[field] = amount
+    return amounts, None
+
+
+@app.post("/api/forecast")
+def forecast_only():
+    """The numbers for the home screen. No AI involved, nothing leaves the laptop."""
+    amounts, error = read_amounts(request.get_json(silent=True) or {})
+    if error:
+        return jsonify({"error": error}), 400
+    return jsonify({"forecast": forecast(**amounts)})
+
+
+@app.post("/api/coach")
+def coach():
+    data = request.get_json(silent=True) or {}
+
+    amounts, error = read_amounts(data)
+    if error:
+        return jsonify({"error": error}), 400
 
     lang_code = data.get("language", "en-GB")
     language = LANGUAGES.get(lang_code, "English")

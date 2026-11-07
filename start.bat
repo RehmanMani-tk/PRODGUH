@@ -5,6 +5,15 @@ rem Keep this window open while you use the app. Close it to stop the app.
 cd /d "%~dp0"
 title The coach - keep this window open
 
+rem Already running? Just open the browser instead of starting a second copy.
+powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 http://127.0.0.1:5000/api/config | Out-Null; exit 0 } catch { exit 1 }"
+if %errorlevel%==0 (
+  echo The coach is already running. Opening it in your browser.
+  start "" http://127.0.0.1:5000
+  timeout /t 3 >nul
+  exit /b 0
+)
+
 rem First run on a new computer: create the Python environment and install packages.
 if not exist ".venv\Scripts\python.exe" (
   echo Setting up for the first time. This can take a minute...

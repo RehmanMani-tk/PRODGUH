@@ -35,7 +35,18 @@ to improve its products. Only ever type made-up numbers, never real finances.
 | Money maths | `forecast()` in server.py | Works out what is left each month, how long savings last, and months to the goal. Done in code so the AI never does sums. |
 | Coach rules | `RULES` in server.py | Plain spoken sentences, amounts in words, only our numbers, a reason for each tip, no specific loans or investments, guidance not regulated advice, points to Citizens Advice or StepChange when someone is struggling. Rules sit at the top of the prompt so they also work with Gemma, which has no system message. |
 | AI call | `ask_model()` in server.py | Sends the rules, the calculated facts and the question to Google. Tries a backup model if the first is busy. Gives up after 30 seconds. |
-| Web page | static/index.html | One column, phone-sized, big text, high contrast (light and dark), keyboard friendly, language picker, voice question input, answer read aloud. |
+| Home forecast | `/api/forecast` in server.py | Returns just the maths for the home screen. No AI, nothing leaves the laptop. |
+| App screens | static/index.html | A phone-style banking app (see below). |
+
+### The screens
+
+- **Home:** greeting, a big money card ("left over each month", turns red-brown when short), an eye button to hide amounts, four quick help buttons (budget, save for a goal, surprise bill, instalments) and a forecast list.
+- **My money:** one question per screen with a big amount box, a progress bar, "Say the amount" (reads the number back to confirm), then a review list with "Change" buttons.
+- **Coach:** chat bubbles, typing dots while it thinks, topic chips, a text box, a microphone and a "Read aloud" button on each reply.
+- **Settings** (top-right button on Home): language, read replies aloud, hide amounts, larger text, clear my numbers.
+- **Feel:** screens slide and fade in, buttons shrink slightly when pressed, short vibration on Android, the balance counts up, small pop-up messages. All movement turns off if the phone's "reduce motion" setting is on.
+- **Accessibility:** big text (18px base, 21px with "Larger text"), strong contrast in light and dark mode, every button labelled, focus moves to each new screen's heading for screen readers, Escape stops reading.
+- **Privacy:** money numbers live only in the page's memory, so closing the tab clears them. Only settings (language, text size) are remembered.
 
 ### Which AI model
 
@@ -49,11 +60,13 @@ seconds), with `gemini-3.5-flash` as backup. To use Gemma, add
 ## Progress
 
 **Done**
-- Goal 1 (first version): the app runs end to end with the form, maths, coach, voice question and read-aloud.
+- Goal 1 (first version): the app runs end to end with setup, maths, coach, voice question and read-aloud.
+- Banking-app style design with smooth screen changes (see "The screens").
 
 **Partly done**
-- Accessibility: big text, contrast, labels, keyboard use, focus moves to the answer, Escape stops reading. Not yet checked against all of WCAG 2.2 AA or with NVDA.
-- Voice: browser speech only, for the question field.
+- Accessibility: see "The screens". Not yet checked against all of WCAG 2.2 AA or with NVDA.
+- Voice: browser speech for the question and for each setup amount (with read-back). No ElevenLabs yet, and bills with due dates are not asked yet.
+- Privacy: "Hide amounts" and "Clear my numbers" exist. No lock, consent screen or private-or-headphones check yet.
 
 **Not started yet (in order)**
 1. Secure login: passkeys (WebAuthn) plus a hashed PIN backup.

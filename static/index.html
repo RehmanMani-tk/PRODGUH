@@ -2,282 +2,895 @@
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b6e4f">
   <title>The coach</title>
   <style>
+    /* ---------- Colours (light) ---------- */
     :root {
-      --bg: #ffffff;
-      --text: #000000;
-      --muted: #333333;
-      --accent: #0b3d91;
-      --accent-text: #ffffff;
-      --focus: #ff6a00;
-      --border: #000000;
-      --error: #a30000;
+      --bg: #eef3f0;
+      --surface: #ffffff;
+      --surface-2: #e6eee9;
+      --text: #0b1410;
+      --muted: #44514b;
+      --border: #c4d0ca;
+      --accent: #0b6e4f;
+      --on-accent: #ffffff;
+      --card-from: #0d7a57;
+      --card-to: #06402d;
+      --short-from: #9a3412;
+      --short-to: #5a1d08;
+      --warn: #9a3412;
+      --warn-bg: #fdeee4;
+      --focus: #1d4ed8;
+      --shadow: 0 10px 30px rgba(6, 64, 45, 0.12);
       color-scheme: light;
     }
+    /* ---------- Colours (dark) ---------- */
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #000000;
-        --text: #ffffff;
-        --muted: #e0e0e0;
-        --accent: #ffd60a;
-        --accent-text: #000000;
-        --focus: #00e5ff;
-        --border: #ffffff;
-        --error: #ff8a8a;
+        --bg: #050807;
+        --surface: #121916;
+        --surface-2: #1c2622;
+        --text: #f2f6f4;
+        --muted: #c3cec8;
+        --border: #34423c;
+        --accent: #3ddc97;
+        --on-accent: #00140b;
+        --card-from: #0f6b4b;
+        --card-to: #08362a;
+        --short-from: #8a2e0e;
+        --short-to: #4a1706;
+        --warn: #ffb68a;
+        --warn-bg: #2e1a10;
+        --focus: #ffd60a;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
         color-scheme: dark;
       }
     }
+
     * { box-sizing: border-box; }
-    html { font-size: 125%; } /* bigger base text; still respects the user's zoom */
+    html { font-size: 112.5%; }          /* 18px base, still follows browser zoom */
+    html.big-text { font-size: 131.25%; } /* "Larger text" setting: 21px base */
     body {
       margin: 0;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      line-height: 1.5;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
-    main { max-width: 32rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
-    h1 { font-size: 1.6rem; margin: 0.5rem 0 1rem; text-transform: capitalize; }
-    h2 { font-size: 1.25rem; margin: 1.5rem 0 0.5rem; }
-    label { display: block; font-weight: 600; margin-top: 1rem; }
-    input, select, textarea, button { font: inherit; }
-    input, select, textarea {
-      width: 100%;
-      min-height: 3rem;
-      padding: 0.5rem 0.75rem;
-      color: var(--text);
-      background: var(--bg);
-      border: 2px solid var(--border);
-      border-radius: 0.5rem;
-    }
-    textarea { min-height: 5rem; resize: vertical; }
-    .money { position: relative; }
-    .money span {
-      position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%);
-      pointer-events: none;
-    }
-    .money input { padding-left: 2rem; }
-    fieldset { border: 0; padding: 0; margin: 0; }
-    legend { font-size: 1.25rem; font-weight: 700; margin-top: 1.5rem; padding: 0; }
-    button {
-      min-height: 3rem;
-      padding: 0.5rem 1.25rem;
-      border-radius: 0.5rem;
-      border: 2px solid var(--accent);
-      cursor: pointer;
-    }
-    .primary { width: 100%; margin-top: 1.5rem; background: var(--accent); color: var(--accent-text); font-weight: 700; }
-    .secondary { background: var(--bg); color: var(--text); border-color: var(--border); }
-    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; }
-    .row button { flex: 1 1 8rem; }
-    :focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
-    .hint { color: var(--muted); font-size: 0.9rem; margin: 0.25rem 0 0; }
-    #error { color: var(--error); font-weight: 700; }
-    #reply { white-space: pre-wrap; font-size: 1.1rem; }
-    .sr-only {
-      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2;
+          stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 0.5rem; }
+    /* Headings get focus only so screen readers announce the new screen; no ring needed. */
+    [tabindex="-1"]:focus { outline: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+               overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     [hidden] { display: none !important; }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+    /* ---------- Phone-shaped app shell ---------- */
+    .app {
+      position: relative;
+      max-width: 430px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    @media (min-width: 600px) {
+      body { background: radial-gradient(circle at 20% 10%, #cfe8dc, transparent 50%),
+                         radial-gradient(circle at 80% 90%, #d9e4f5, transparent 50%), var(--bg); }
+      .app { height: min(920px, calc(100dvh - 3rem)); margin-top: 1.5rem;
+             border-radius: 2.5rem; border: 1px solid var(--border); box-shadow: 0 30px 80px rgba(0,0,0,0.18); }
+    }
+    @media (min-width: 600px) and (prefers-color-scheme: dark) {
+      body { background: var(--bg); }
+    }
+    .content { flex: 1; overflow-y: auto; padding: 1rem 1.25rem 1.5rem; overscroll-behavior: contain; }
+
+    /* ---------- Screen transitions ---------- */
+    .view.enter { animation: viewIn 0.28s cubic-bezier(.2,.8,.2,1); }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .slide-next { animation: slideNext 0.26s cubic-bezier(.2,.8,.2,1); }
+    .slide-back { animation: slideBack 0.26s cubic-bezier(.2,.8,.2,1); }
+    @keyframes slideNext { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+    @keyframes slideBack { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- Top bar ---------- */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3rem; }
+    .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; text-transform: capitalize; }
+    .brand .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--accent); }
+    .topbar h1 { font-size: 1.35rem; margin: 0; flex: 1; }
+    .icon-btn {
+      width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      transition: transform 0.12s ease, background 0.2s;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      min-height: 3.25rem; padding: 0 1.5rem; border-radius: 999px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+      border: 2px solid transparent; transition: transform 0.12s ease, filter 0.2s;
+    }
+    .btn.primary { background: var(--accent); color: var(--on-accent); }
+    .btn.ghost { background: var(--surface); border-color: var(--border); }
+    .btn.block { width: 100%; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    button:active:not(:disabled) { transform: scale(0.96); }
+
+    /* ---------- Home ---------- */
+    .greeting { font-size: 1.75rem; margin: 1rem 0 0.15rem; line-height: 1.2; }
+    .sub { margin: 0 0 1.25rem; color: var(--muted); }
+    .hero {
+      position: relative; overflow: hidden; color: #fff;
+      border-radius: 1.75rem; padding: 1.25rem 1.25rem 1.5rem;
+      background: linear-gradient(140deg, var(--card-from), var(--card-to));
+      box-shadow: var(--shadow);
+      transition: background 0.4s;
+    }
+    .hero.short { background: linear-gradient(140deg, var(--short-from), var(--short-to)); }
+    .hero::before, .hero::after {           /* soft decorative circles */
+      content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+      background: rgba(255,255,255,0.08);
+    }
+    .hero::before { width: 14rem; height: 14rem; right: -5rem; top: -6rem; }
+    .hero::after { width: 9rem; height: 9rem; left: -3rem; bottom: -5rem; }
+    .hero > * { position: relative; }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .hero-label { margin: 0; font-weight: 600; opacity: 0.95; }
+    .hero-amount { margin: 0.35rem 0 0.25rem; font-size: 2.6rem; font-weight: 800;
+                   letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .hero-title { margin: 0.35rem 0 0.25rem; font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+    .hero-sub { margin: 0; opacity: 0.95; }
+    .hero .btn { margin-top: 1rem; background: #fff; color: #06402d; }
+    .eye { width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center;
+           background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); color: #fff; }
+    .hero :focus-visible { outline-color: #fff; }
+
+    .section-title { font-size: 1.15rem; margin: 1.75rem 0 0.75rem; }
+    .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+    .action {
+      display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+      background: none; border: 0; padding: 0.25rem 0; font-size: 0.85rem; font-weight: 600;
+      text-align: center; line-height: 1.2; transition: transform 0.12s ease;
+    }
+    .action .circle {
+      width: 3.5rem; height: 3.5rem; border-radius: 1.25rem; display: grid; place-items: center;
+      background: var(--surface); border: 1px solid var(--border); color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .list { list-style: none; margin: 0; padding: 0.25rem 0; background: var(--surface);
+            border: 1px solid var(--border); border-radius: 1.5rem; }
+    .row { display: flex; align-items: center; gap: 0.85rem; padding: 0.8rem 1rem; }
+    .row + .row { border-top: 1px solid var(--border); }
+    .row-icon { width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center;
+                background: var(--surface-2); color: var(--accent); }
+    .row-icon svg { width: 1.3rem; height: 1.3rem; }
+    .row-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .row-title { font-weight: 700; }
+    .row-sub { color: var(--muted); font-size: 0.85rem; }
+    .row-value { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+    .row.warn .row-icon { background: var(--warn-bg); color: var(--warn); }
+    .row.warn .row-value { color: var(--warn); }
+    .row .btn { min-height: 2.75rem; padding: 0 1rem; }
+    .empty { padding: 1rem; color: var(--muted); }
+
+    /* ---------- My money (one question at a time) ---------- */
+    .track { height: 0.5rem; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 0.75rem; }
+    .bar { height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width 0.35s ease; }
+    .step-count { color: var(--muted); font-weight: 600; margin: 0.6rem 0 1.5rem; }
+    .step-q { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.4rem; }
+    .hint { color: var(--muted); margin: 0 0 1.25rem; }
+    .amount-field { position: relative; }
+    .amount-field span { position: absolute; left: 1.25rem; top: 50%; transform: translateY(-50%);
+                         font-size: 2rem; font-weight: 700; color: var(--muted); pointer-events: none; }
+    .amount-field input {
+      width: 100%; height: 5.5rem; padding: 0 1.25rem 0 3rem; border-radius: 1.5rem;
+      border: 2px solid var(--border); background: var(--surface);
+      font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .amount-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); outline: none; }
+    .error { color: var(--warn); font-weight: 700; min-height: 1.5rem; margin: 0.5rem 0; }
+    .say { margin: 0.25rem 0 1.5rem; width: 100%; }
+    .say[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+    .btn-row { display: flex; gap: 0.75rem; }
+    .btn-row #back { flex: 1; }
+    .btn-row #next { flex: 2; }
+
+    /* ---------- Coach chat ---------- */
+    .view.coach { display: flex; flex-direction: column; min-height: 100%; }
+    .log { flex: 1; display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 0; }
+    .bubble { max-width: 88%; padding: 0.8rem 1rem; border-radius: 1.35rem; animation: pop 0.22s ease-out; }
+    .bubble p { margin: 0; white-space: pre-wrap; }
+    .bubble.coach { align-self: flex-start; background: var(--surface); border: 1px solid var(--border);
+                    border-bottom-left-radius: 0.4rem; }
+    .bubble.user { align-self: flex-end; background: var(--accent); color: var(--on-accent);
+                   border-bottom-right-radius: 0.4rem; }
+    .bubble.oops { border-color: var(--warn); }
+    .bubble-action { margin-top: 0.6rem; display: inline-flex; align-items: center; gap: 0.4rem;
+                     min-height: 2.75rem; padding: 0 0.9rem; border-radius: 999px;
+                     background: var(--surface-2); border: 1px solid var(--border); font-weight: 600; font-size: 0.9rem; }
+    .bubble-action svg { width: 1.2rem; height: 1.2rem; }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .typing { display: flex; gap: 0.35rem; padding: 1rem 1.1rem; }
+    .typing span { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--muted);
+                   animation: blink 1.2s infinite ease-in-out; }
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.75rem; }
+    .chip { min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; background: var(--surface);
+            border: 1px solid var(--border); font-weight: 600; font-size: 0.9rem; transition: transform 0.12s ease; }
+    .composer { position: sticky; bottom: 0; display: flex; gap: 0.5rem; align-items: center;
+                padding: 0.75rem 0 0.25rem; background: var(--bg); }
+    .composer input { flex: 1; min-width: 0; min-height: 3.25rem; padding: 0 1.1rem; border-radius: 999px;
+                      border: 2px solid var(--border); background: var(--surface); }
+    .composer input::placeholder { color: var(--muted); opacity: 1; }
+    .composer input:focus { border-color: var(--accent); outline: none; }
+    .round { width: 3.25rem; height: 3.25rem; border-radius: 50%; display: grid; place-items: center;
+             border: 2px solid var(--border); background: var(--surface); flex: none; transition: transform 0.12s ease; }
+    .round.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .round[aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-color: var(--warn);
+                                  animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--warn) 18%, transparent); } }
+
+    /* ---------- Settings ---------- */
+    .group { background: var(--surface); border: 1px solid var(--border); border-radius: 1.5rem;
+             padding: 0.25rem 0; margin-top: 1rem; }
+    .field { padding: 0.75rem 1rem; }
+    .field label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
+    .field select { width: 100%; min-height: 3.25rem; padding: 0 1rem; border-radius: 1rem;
+                    border: 2px solid var(--border); background: var(--surface); }
+    .switch-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+                  padding: 0.85rem 1rem; background: none; border: 0; text-align: left; }
+    .switch-row + .switch-row { border-top: 1px solid var(--border); }
+    .switch-row strong { display: block; }
+    .switch-row small { display: block; color: var(--muted); font-size: 0.85rem; }
+    .switch { width: 3.25rem; height: 2rem; border-radius: 999px; background: var(--border); position: relative;
+              flex: none; transition: background 0.2s; }
+    .switch::after { content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.6rem; height: 1.6rem;
+                     border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s ease; }
+    [aria-checked="true"] .switch { background: var(--accent); }
+    [aria-checked="true"] .switch::after { transform: translateX(1.25rem); }
+    .danger { margin-top: 1.5rem; width: 100%; background: var(--surface); color: var(--warn); border-color: var(--warn); }
+    .note { color: var(--muted); font-size: 0.9rem; margin-top: 1rem; }
+
+    /* ---------- Bottom tab bar ---------- */
+    .tabbar {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: end;
+      padding: 0.4rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+      background: var(--surface); border-top: 1px solid var(--border);
+    }
+    .tab { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-height: 3.25rem;
+           justify-content: center; background: none; border: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600;
+           transition: color 0.2s, transform 0.12s ease; }
+    .tab[aria-current="page"] { color: var(--accent); font-weight: 800; }
+    .tab.fab { padding: 0 0.5rem; }
+    .fab-circle { width: 4rem; height: 4rem; margin-top: -2rem; border-radius: 50%; display: grid; place-items: center;
+                  background: var(--accent); color: var(--on-accent); border: 4px solid var(--surface);
+                  box-shadow: var(--shadow); transition: transform 0.2s ease; }
+    .fab-circle svg { width: 1.75rem; height: 1.75rem; }
+    .tab.fab[aria-current="page"] .fab-circle { transform: translateY(-2px) scale(1.04); }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: absolute; left: 50%; bottom: 6rem; transform: translate(-50%, 1rem);
+      max-width: calc(100% - 2rem); width: max-content; padding: 0.75rem 1.1rem; border-radius: 1rem;
+      background: var(--text); color: var(--bg); font-weight: 600; text-align: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Respect "reduce motion" in the operating system settings */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
-<main>
-  <h1 id="app-name">The coach</h1>
+<div class="app">
+  <main class="content" id="content">
 
-  <label for="language">Language</label>
-  <select id="language"></select>
+    <!-- ================= HOME ================= -->
+    <section class="view" id="view-home" data-title="Home">
+      <div class="topbar">
+        <div class="brand"><span class="dot" aria-hidden="true"></span><span class="app-name">the coach</span></div>
+        <button class="icon-btn" data-go="settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        </button>
+      </div>
+      <h1 class="greeting" id="greeting" tabindex="-1">Hello</h1>
+      <p class="sub">Here is your money at a glance.</p>
 
-  <form id="money-form" novalidate>
-    <fieldset>
-      <legend>Each month</legend>
+      <div class="hero" id="hero"></div>
 
-      <label for="income">Income</label>
-      <div class="money"><span aria-hidden="true">£</span>
-        <input id="income" name="income" inputmode="decimal" autocomplete="off" aria-describedby="income-hint"></div>
-      <p class="hint" id="income-hint">Wages, benefits and any other money coming in.</p>
+      <h2 class="section-title">How can I help?</h2>
+      <div class="actions">
+        <button class="action" data-topic="budget">
+          <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"/><path d="M21 12a9 9 0 1 1-9-9"/></svg></span>Budget</button>
+        <button class="action" data-topic="goal">
+          <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>Save for a goal</button>
+        <button class="action" data-topic="bill">
+          <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Surprise bill</button>
+        <button class="action" data-topic="instalments">
+          <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Instalments</button>
+      </div>
 
-      <label for="bills">Bills</label>
-      <div class="money"><span aria-hidden="true">£</span>
-        <input id="bills" name="bills" inputmode="decimal" autocomplete="off" aria-describedby="bills-hint"></div>
-      <p class="hint" id="bills-hint">Rent, energy, phone, council tax.</p>
+      <h2 class="section-title">Your forecast</h2>
+      <ul class="list" id="forecast-list"></ul>
+    </section>
 
-      <label for="food_travel">Food and travel</label>
-      <div class="money"><span aria-hidden="true">£</span>
-        <input id="food_travel" name="food_travel" inputmode="decimal" autocomplete="off"></div>
+    <!-- ================= COACH ================= -->
+    <section class="view coach" id="view-coach" data-title="Coach" hidden>
+      <div class="topbar"><h1 id="coach-h" tabindex="-1">Coach</h1></div>
+      <div class="log" id="log" role="log" aria-live="polite"></div>
+      <div class="chips" id="chips" aria-label="Suggested topics" role="group">
+        <button class="chip" data-topic="budget">Manage my budget</button>
+        <button class="chip" data-topic="goal">Save for a goal</button>
+        <button class="chip" data-topic="bill">Surprise bill</button>
+        <button class="chip" data-topic="instalments">Paying in instalments</button>
+      </div>
+      <form class="composer" id="composer">
+        <label for="ask" class="sr-only">Ask the coach</label>
+        <input id="ask" autocomplete="off" maxlength="500" placeholder="Ask about your money">
+        <button type="button" class="round" id="ask-mic" aria-pressed="false" aria-label="Speak your question">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button type="submit" class="round primary" id="send" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </section>
 
-      <label for="other">Other spending</label>
-      <div class="money"><span aria-hidden="true">£</span>
-        <input id="other" name="other" inputmode="decimal" autocomplete="off"></div>
-    </fieldset>
+    <!-- ================= MY MONEY ================= -->
+    <section class="view" id="view-money" data-title="My money" hidden>
+      <div class="topbar"><h1 id="money-h" tabindex="-1">My money</h1></div>
 
-    <fieldset>
-      <legend>Savings</legend>
+      <div id="stepper">
+        <div class="track" aria-hidden="true"><div class="bar" id="bar"></div></div>
+        <p class="step-count" id="step-count"></p>
+        <form id="step-form" novalidate>
+          <h2 class="step-q" id="step-q" tabindex="-1"></h2>
+          <p class="hint" id="step-hint"></p>
+          <div class="amount-field">
+            <span aria-hidden="true">£</span>
+            <input id="amount" inputmode="decimal" autocomplete="off" aria-labelledby="step-q"
+                   aria-describedby="step-hint step-error">
+          </div>
+          <p class="error" id="step-error" role="alert"></p>
+          <button type="button" class="btn ghost say" id="say" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            <span>Say the amount</span>
+          </button>
+          <div class="btn-row">
+            <button type="button" class="btn ghost" id="back">Back</button>
+            <button type="submit" class="btn primary" id="next">Next</button>
+          </div>
+        </form>
+      </div>
 
-      <label for="savings">Savings now</label>
-      <div class="money"><span aria-hidden="true">£</span>
-        <input id="savings" name="savings" inputmode="decimal" autocomplete="off"></div>
+      <div id="review" hidden>
+        <h2 class="step-q" id="review-h" tabindex="-1">Check your numbers</h2>
+        <p class="hint">Change anything that is not right, then save.</p>
+        <ul class="list" id="review-list"></ul>
+        <button class="btn primary block" id="save" style="margin-top:1.25rem">Save my numbers</button>
+      </div>
+    </section>
 
-      <label for="goal">Savings goal</label>
-      <div class="money"><span aria-hidden="true">£</span>
-        <input id="goal" name="goal" inputmode="decimal" autocomplete="off" aria-describedby="goal-hint"></div>
-      <p class="hint" id="goal-hint">Leave empty if you do not have a goal.</p>
-    </fieldset>
+    <!-- ================= SETTINGS ================= -->
+    <section class="view" id="view-settings" data-title="Settings" hidden>
+      <div class="topbar">
+        <button class="icon-btn" data-go="home" aria-label="Back to home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <h1 id="settings-h" tabindex="-1">Settings</h1>
+      </div>
 
-    <label for="question">What would you like help with?</label>
-    <textarea id="question" name="question" maxlength="500"
-      aria-describedby="question-hint"></textarea>
-    <p class="hint" id="question-hint">Optional. Type, or use the speak button.</p>
-    <div class="row">
-      <button type="button" class="secondary" id="mic" aria-pressed="false">Speak my question</button>
-    </div>
+      <div class="group">
+        <div class="field">
+          <label for="language">Language</label>
+          <select id="language"></select>
+        </div>
+      </div>
 
-    <button type="submit" class="primary" id="submit">Get my plan</button>
-  </form>
+      <div class="group">
+        <button class="switch-row" role="switch" aria-checked="true" data-setting="autoRead">
+          <span><strong>Read replies aloud</strong><small>Turn off if you use a screen reader.</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button class="switch-row" role="switch" aria-checked="false" data-setting="hide">
+          <span><strong>Hide amounts</strong><small>Useful when other people can see your screen.</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+        <button class="switch-row" role="switch" aria-checked="false" data-setting="bigText">
+          <span><strong>Larger text</strong><small>Makes everything bigger.</small></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
+      </div>
 
-  <p id="error" role="alert"></p>
-  <p id="status" class="sr-only" aria-live="polite"></p>
+      <button class="btn danger" id="clear">Clear my numbers</button>
+      <p class="note">Your numbers are only kept while the app is open. When you ask the coach,
+        your numbers and question are sent to Google's AI to write the answer.</p>
+    </section>
+  </main>
 
-  <section id="result" hidden aria-labelledby="result-heading">
-    <h2 id="result-heading" tabindex="-1">Your plan</h2>
-    <p id="reply"></p>
-    <div class="row">
-      <button type="button" class="secondary" id="speak">Read aloud</button>
-      <button type="button" class="secondary" id="stop">Stop reading</button>
-    </div>
-    <p class="hint">Press Escape to stop reading at any time.</p>
-  </section>
-</main>
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab" data-go="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button class="tab fab" data-go="coach">
+      <span class="fab-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Coach</button>
+    <button class="tab" data-go="money">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M16 14.5h.01"/></svg>My money</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <p class="sr-only" id="status" aria-live="polite"></p>
+</div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const form = $("money-form");
-  const langSelect = $("language");
-  const fields = ["income", "bills", "food_travel", "other", "savings", "goal"];
-  let lastReply = "";
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // --- App name and languages come from the server (one place to change them).
-  fetch("/api/config")
-    .then((r) => r.json())
-    .then((cfg) => {
-      const name = cfg.appName.charAt(0).toUpperCase() + cfg.appName.slice(1);
-      document.title = name;
-      $("app-name").textContent = name;
-      for (const [code, label] of Object.entries(cfg.languages)) {
-        langSelect.add(new Option(label, code));
-      }
-    })
-    .catch(() => showError("Could not reach the server. Is it running?"));
+  // ---------- Saved preferences (not money: just settings) ----------
+  function loadPref(key, fallback) {
+    try { const v = localStorage.getItem("pref:" + key); return v === null ? fallback : JSON.parse(v); }
+    catch { return fallback; }
+  }
+  function savePref(key, value) {
+    try { localStorage.setItem("pref:" + key, JSON.stringify(value)); } catch {}
+  }
 
-  langSelect.addEventListener("change", () => {
-    document.documentElement.lang = langSelect.value;
+  const state = {
+    appName: "the coach",
+    numbers: null,      // kept in memory only, gone when the page closes
+    forecast: null,
+    lang: loadPref("lang", "en-GB"),
+    autoRead: loadPref("autoRead", true),
+    hide: loadPref("hide", false),
+    bigText: loadPref("bigText", false),
+    animateNext: false,
+  };
+
+  const STEPS = [
+    { key: "income", q: "How much money comes in each month?", hint: "Wages, benefits and any other income.", required: true },
+    { key: "bills", q: "How much are your bills each month?", hint: "Rent, energy, phone and council tax." },
+    { key: "food_travel", q: "How much do you spend on food and travel each month?", hint: "A rough guess is fine." },
+    { key: "other", q: "How much else do you spend each month?", hint: "Shopping, subscriptions and anything else." },
+    { key: "savings", q: "How much do you have in savings now?", hint: "Leave empty if you have none." },
+    { key: "goal", q: "Are you saving for something? How much do you need?", hint: "Leave empty if you have no goal." },
+  ];
+  const LABELS = { income: "Money in", bills: "Bills", food_travel: "Food and travel",
+                   other: "Other spending", savings: "Savings", goal: "Savings goal" };
+  const TOPICS = {
+    budget: "Help me manage my monthly budget.",
+    goal: "Help me save for my goal.",
+    bill: "Help me prepare for a surprise or irregular bill.",
+    instalments: "Explain how paying in instalments works, and whether my numbers can afford it.",
+  };
+
+  // ---------- Small helpers ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function gbp(v) {
+    return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP",
+      minimumFractionDigits: v % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(v);
+  }
+  function money(v) {   // amount as HTML, respecting "Hide amounts"
+    return state.hide
+      ? '<span aria-hidden="true">••••</span><span class="sr-only">hidden</span>'
+      : esc(gbp(v));
+  }
+  function months(m) {
+    if (m < 1) return "less than a month";
+    const r = Math.round(m * 10) / 10;
+    return r === 1 ? "1 month" : `${r} months`;
+  }
+  function say(msg) { $("status").textContent = ""; setTimeout(() => ($("status").textContent = msg), 50); }
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
+  }
+  function haptic() { try { navigator.vibrate && navigator.vibrate(8); } catch {} }
+  async function post(url, body) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+  }
+  const ICONS = {
+    in: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    out: '<path d="M12 5v14M5 12l7 7 7-7"/>',
+    piggy: '<path d="M4 11a7 6 0 0 1 13-2h2v4l-2 1v3h-3v-2H9v2H6v-3a6 6 0 0 1-2-3z"/><path d="M15 10h.01"/>',
+    alert: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/>',
+    speaker: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
+  };
+  const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+  // ---------- Navigation between screens ----------
+  let current = "home";
+  function show(name, { focus = true } = {}) {
+    if (name === "money") openMoney();
+    for (const v of document.querySelectorAll(".view")) {
+      const on = v.id === "view-" + name;
+      v.hidden = !on;
+      v.classList.remove("enter");
+      if (on) { void v.offsetWidth; v.classList.add("enter"); }
+    }
+    for (const t of document.querySelectorAll(".tab")) {
+      if (t.dataset.go === name) t.setAttribute("aria-current", "page");
+      else t.removeAttribute("aria-current");
+    }
+    const view = $("view-" + name);
+    document.title = `${view.dataset.title} – ${cap(state.appName)}`;
+    $("content").scrollTop = 0;
+    current = name;
+    if (name === "home") renderHome();
+    if (name === "coach") greetOnce();
+    if (focus) {
+      const h = view.querySelector("h1, #step-q, #review-h");
+      const target = name === "money" ? (!$("review").hidden ? $("review-h") : $("step-q")) : view.querySelector("h1");
+      (target || h).focus({ preventScroll: true });
+    }
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (btn) haptic();
+    const go = e.target.closest("[data-go]");
+    if (go) { show(go.dataset.go); return; }
+    const topic = e.target.closest("[data-topic]");
+    if (topic) { openTopic(topic.dataset.topic); return; }
+    if (e.target.closest("#eye")) { setSetting("hide", !state.hide); return; }
   });
 
-  function status(msg) { $("status").textContent = msg; }
-  function showError(msg) { $("error").textContent = msg; }
+  // ---------- Home ----------
+  function renderHome() {
+    const h = new Date().getHours();
+    $("greeting").textContent = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    const hero = $("hero");
+    const list = $("forecast-list");
+    const f = state.forecast;
 
-  // --- Speech output (browser voice; ElevenLabs comes in a later step).
+    if (!f) {
+      hero.classList.remove("short");
+      hero.innerHTML = `
+        <p class="hero-label">Welcome</p>
+        <p class="hero-title">Let's set up your money</p>
+        <p class="hero-sub">It takes about a minute. You can type or speak.</p>
+        <button class="btn" data-go="money">Start</button>`;
+      list.innerHTML = `<li class="empty">Your forecast will appear here once you add your numbers.</li>`;
+      return;
+    }
+
+    const left = f.left_over_each_month;
+    hero.classList.toggle("short", left < 0);
+    hero.innerHTML = `
+      <div class="hero-top">
+        <p class="hero-label">${left >= 0 ? "Left over each month" : "Short each month"}</p>
+        <button class="eye" id="eye" aria-pressed="${state.hide}" aria-label="Hide amounts">${icon(state.hide ? "eyeOff" : "eye")}</button>
+      </div>
+      <p class="hero-amount" id="hero-amount">${money(Math.abs(left))}</p>
+      <p class="hero-sub">${money(f.monthly_income)} in &middot; ${money(f.monthly_spending)} out</p>`;
+
+    if (state.animateNext && !state.hide && !reducedMotion) countUp($("hero-amount"), Math.abs(left));
+    state.animateNext = false;
+
+    const rows = [
+      row("in", "Money in", "Each month", money(f.monthly_income)),
+      row("out", "Money out", "Bills, food, travel and other", money(f.monthly_spending)),
+      row("piggy", "Savings",
+          f.months_savings_cover_spending != null ? `Covers ${months(f.months_savings_cover_spending)} of spending` : "",
+          money(f.savings)),
+    ];
+    if (f.months_until_savings_run_out != null) {
+      rows.push(row("alert", "Savings could run out", "If nothing changes",
+                    f.months_until_savings_run_out === 0 ? "Now" : `In ${months(f.months_until_savings_run_out)}`, "warn"));
+    }
+    if (f.goal > 0) {
+      const v = f.months_to_goal === 0 ? "Reached"
+              : f.months_to_goal == null ? "Not yet" : `${months(f.months_to_goal)}`;
+      rows.push(row("target", "Goal", `Target ${money(f.goal)}`, v, f.months_to_goal == null ? "warn" : ""));
+    }
+    list.innerHTML = rows.join("");
+  }
+  function row(ic, title, sub, value, tone = "") {
+    return `<li class="row ${tone}"><span class="row-icon">${icon(ic)}</span>
+      <span class="row-text"><span class="row-title">${title}</span>${sub ? `<span class="row-sub">${sub}</span>` : ""}</span>
+      <span class="row-value">${value}</span></li>`;
+  }
+  function countUp(el, target) {
+    const final = gbp(target);
+    el.innerHTML = `<span aria-hidden="true" class="ticker">${gbp(0)}</span><span class="sr-only">${esc(final)}</span>`;
+    const tick = el.querySelector(".ticker");
+    const start = performance.now(), dur = 700;
+    function frame(now) {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      tick.textContent = gbp(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(frame); else tick.textContent = final;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- My money: one question at a time ----------
+  let step = 0;
+  let draft = {};
+  function openMoney() {
+    draft = { ...(state.numbers || {}) };
+    if (state.numbers) { showReview(false); } else { step = 0; $("review").hidden = true; $("stepper").hidden = false; renderStep(0); }
+  }
+  function renderStep(dir) {
+    const s = STEPS[step];
+    $("step-q").textContent = s.q;
+    $("step-hint").textContent = s.hint || "";
+    $("amount").value = draft[s.key] ?? "";
+    $("step-error").textContent = "";
+    $("step-count").textContent = `Question ${step + 1} of ${STEPS.length}`;
+    $("bar").style.width = `${(step / STEPS.length) * 100}%`;
+    $("back").hidden = step === 0;
+    $("next").textContent = step === STEPS.length - 1 ? "Review" : "Next";
+    const form = $("step-form");
+    form.classList.remove("slide-next", "slide-back");
+    if (dir) { void form.offsetWidth; form.classList.add(dir > 0 ? "slide-next" : "slide-back"); }
+    if (dir) $("step-q").focus({ preventScroll: true });
+  }
+  function parseAmount(text) {
+    const s = String(text).replace(/[£,\s]/g, "");
+    if (s === "") return "";
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+    const n = Number(s);
+    return n > 10000000 ? null : n;
+  }
+  $("step-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const s = STEPS[step];
+    const v = parseAmount($("amount").value);
+    if (v === null) { $("step-error").textContent = "Please enter an amount in pounds, like 250 or 1200.50."; $("amount").focus(); return; }
+    if (v === "" && s.required) { $("step-error").textContent = "Please enter an amount. You can enter 0."; $("amount").focus(); return; }
+    draft[s.key] = v === "" ? 0 : v;
+    if (step < STEPS.length - 1) { step++; renderStep(1); }
+    else showReview(true);
+  });
+  $("back").addEventListener("click", () => { if (step > 0) { step--; renderStep(-1); } });
+
+  function showReview(animate) {
+    $("stepper").hidden = true;
+    $("review").hidden = false;
+    $("bar").style.width = "100%";
+    $("review-list").innerHTML = STEPS.map((s, i) => `
+      <li class="row"><span class="row-text"><span class="row-title">${LABELS[s.key]}</span>
+        <span class="row-sub">${esc(gbp(draft[s.key] || 0))}</span></span>
+        <button class="btn ghost" data-edit="${i}" aria-label="Change ${LABELS[s.key]}">Change</button></li>`).join("");
+    const r = $("review");
+    r.classList.remove("slide-next");
+    if (animate) { void r.offsetWidth; r.classList.add("slide-next"); $("review-h").focus({ preventScroll: true }); }
+  }
+  $("review-list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-edit]");
+    if (!b) return;
+    step = Number(b.dataset.edit);
+    $("review").hidden = true;
+    $("stepper").hidden = false;
+    renderStep(-1);
+  });
+  $("save").addEventListener("click", async () => {
+    const btn = $("save");
+    btn.disabled = true;
+    try {
+      const data = await post("/api/forecast", draft);
+      state.numbers = { ...draft };
+      state.forecast = data.forecast;
+      state.animateNext = true;
+      show("home");
+      toast("Saved. Your numbers are kept only while the app is open.");
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
+  });
+
+  // ---------- Speech: listening ----------
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  function listen(button, onText) {
+    if (rec) { rec.stop(); return; }
+    stopSpeaking();
+    rec = new Recognition();
+    rec.lang = state.lang;
+    rec.interimResults = false;
+    rec.onstart = () => { button.setAttribute("aria-pressed", "true"); say("Listening."); };
+    rec.onresult = (e) => onText(e.results[0][0].transcript);
+    rec.onerror = (e) => toast(e.error === "not-allowed"
+      ? "Microphone access is blocked. You can type instead." : "Sorry, I did not catch that.");
+    rec.onend = () => { button.setAttribute("aria-pressed", "false"); rec = null; };
+    rec.start();
+  }
+  if (!Recognition) { $("say").hidden = true; $("ask-mic").hidden = true; }
+
+  $("say").addEventListener("click", () => listen($("say"), (text) => {
+    const t = text.toLowerCase();
+    let n = null;
+    if (/\b(zero|nothing|none|no)\b/.test(t)) n = 0;
+    const m = t.replace(/,/g, "").match(/\d+(\.\d{1,2})?/);
+    if (m) n = Number(m[0]);
+    if (n === null) { const msg = "Sorry, I did not hear a number. Please try again or type it."; toast(msg); speak(msg); return; }
+    $("amount").value = n;
+    $("step-error").textContent = "";
+    const msg = `I heard ${gbp(n)}. If that is right, press Next. If not, try again or type it.`;
+    say(msg);
+    speak(msg);
+  }));
+
+  // ---------- Speech: talking ----------
   function speak(text) {
     if (!("speechSynthesis" in window) || !text) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = langSelect.value;
-    const voice = speechSynthesis.getVoices().find((v) => v.lang === u.lang)
-      || speechSynthesis.getVoices().find((v) => v.lang.startsWith(u.lang.slice(0, 2)));
-    if (voice) u.voice = voice;
+    u.lang = state.lang;
+    const voices = speechSynthesis.getVoices();
+    u.voice = voices.find((v) => v.lang === u.lang) || voices.find((v) => v.lang.startsWith(u.lang.slice(0, 2))) || null;
     speechSynthesis.speak(u);
   }
   function stopSpeaking() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
-
-  $("speak").addEventListener("click", () => speak(lastReply));
-  $("stop").addEventListener("click", stopSpeaking);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") stopSpeaking(); });
 
-  // --- Speech input for the question (hidden if the browser cannot do it).
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const mic = $("mic");
-  if (!Recognition) {
-    mic.hidden = true;
-    $("question-hint").textContent = "Optional. Type your question.";
-  } else {
-    let rec = null;
-    mic.addEventListener("click", () => {
-      if (rec) { rec.stop(); return; }
-      stopSpeaking();
-      rec = new Recognition();
-      rec.lang = langSelect.value;
-      rec.interimResults = false;
-      rec.onstart = () => {
-        mic.textContent = "Stop listening";
-        mic.setAttribute("aria-pressed", "true");
-        status("Listening. Say your question.");
-      };
-      rec.onresult = (e) => {
-        const said = e.results[0][0].transcript;
-        const q = $("question");
-        q.value = (q.value ? q.value + " " : "") + said;
-        status("I heard: " + said);
-      };
-      rec.onerror = (e) => {
-        status("");
-        showError(e.error === "not-allowed"
-          ? "Microphone access was blocked. You can type instead."
-          : "Sorry, I did not catch that. Please try again or type.");
-      };
-      rec.onend = () => {
-        mic.textContent = "Speak my question";
-        mic.setAttribute("aria-pressed", "false");
-        rec = null;
-      };
-      rec.start();
-    });
+  // ---------- Coach chat ----------
+  let greeted = false;
+  function greetOnce() {
+    if (greeted) return;
+    greeted = true;
+    bubble("coach", `Hello, I'm ${state.appName}. Ask me anything about your money, or pick a topic below.`);
   }
-
-  // --- Send the form to the coach.
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    showError("");
-    stopSpeaking();
-
-    const body = { language: langSelect.value, question: $("question").value };
-    for (const f of fields) body[f] = $(f).value;
-
-    if (!body.income.trim()) {
-      showError("Please enter your monthly income.");
-      $("income").focus();
+  function bubble(who, text, { read = false, tone = "", action = null } = {}) {
+    const div = document.createElement("div");
+    div.className = `bubble ${who} ${tone}`;
+    div.innerHTML = `<span class="sr-only">${who === "user" ? "You said:" : "Coach:"} </span>`;
+    const p = document.createElement("p");
+    p.textContent = text;
+    div.append(p);
+    if (read) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "bubble-action";
+      b.innerHTML = icon("speaker") + "<span>Read aloud</span>";
+      b.addEventListener("click", () => speak(text));
+      div.append(b);
+    }
+    if (action) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "bubble-action";
+      b.dataset.go = action.go;
+      b.textContent = action.label;
+      div.append(b);
+    }
+    $("log").append(div);
+    scrollDown();
+    return div;
+  }
+  function scrollDown() {
+    const c = $("content");
+    c.scrollTo({ top: c.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" });
+  }
+  function openTopic(key) {
+    if (!state.numbers) {
+      show("money");
+      toast("First, tell me your numbers. Then I can help.");
       return;
     }
-
-    const btn = $("submit");
-    btn.disabled = true;
-    btn.textContent = "Thinking…";
-    status("Thinking. This can take a few seconds.");
-
-    try {
-      const res = await fetch("/api/coach", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || "Something went wrong.");
-
-      lastReply = data.reply;
-      $("reply").textContent = data.reply;
-      $("result").hidden = false;
-      $("result-heading").focus();   // move screen reader focus to the answer
-      status("");
-      speak(data.reply);
-    } catch (err) {
-      showError(err.message || "Something went wrong. Please try again.");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Get my plan";
+    if (current !== "coach") show("coach", { focus: false });
+    ask(TOPICS[key]);
+  }
+  let busy = false;
+  async function ask(question) {
+    question = question.trim();
+    if (!question || busy) return;
+    if (!state.numbers) {
+      bubble("coach", "I need your numbers first so my help fits you.", { action: { go: "money", label: "Add my numbers" } });
+      return;
     }
+    busy = true;
+    stopSpeaking();
+    $("chips").hidden = true;
+    bubble("user", question);
+    const typing = document.createElement("div");
+    typing.className = "bubble coach typing";
+    typing.setAttribute("aria-hidden", "true");
+    typing.innerHTML = "<span></span><span></span><span></span>";
+    $("log").append(typing);
+    scrollDown();
+    say("The coach is thinking.");
+    $("send").disabled = true;
+    try {
+      const data = await post("/api/coach", { ...state.numbers, language: state.lang, question });
+      typing.remove();
+      bubble("coach", data.reply, { read: true });
+      if (state.autoRead) speak(data.reply);
+    } catch (err) {
+      typing.remove();
+      bubble("coach", err.message, { tone: "oops" });
+    } finally {
+      busy = false;
+      $("send").disabled = false;
+    }
+  }
+  $("composer").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = $("ask").value;
+    $("ask").value = "";
+    ask(q);
   });
+  $("ask-mic").addEventListener("click", () => listen($("ask-mic"), (text) => { $("ask").value = text; ask(text); }));
+
+  // ---------- Settings ----------
+  function setSetting(key, value) {
+    state[key] = value;
+    savePref(key, value);
+    applySettings();
+    if (key === "hide") { renderHome(); toast(value ? "Amounts hidden" : "Amounts shown"); }
+  }
+  function applySettings() {
+    document.documentElement.classList.toggle("big-text", state.bigText);
+    document.documentElement.lang = state.lang;
+    for (const b of document.querySelectorAll("[data-setting]")) {
+      b.setAttribute("aria-checked", String(!!state[b.dataset.setting]));
+    }
+  }
+  for (const b of document.querySelectorAll("[data-setting]")) {
+    b.addEventListener("click", () => setSetting(b.dataset.setting, !state[b.dataset.setting]));
+  }
+  $("language").addEventListener("change", (e) => { state.lang = e.target.value; savePref("lang", state.lang); applySettings(); });
+
+  let clearArmed = false;
+  $("clear").addEventListener("click", () => {
+    const b = $("clear");
+    if (!clearArmed) {
+      clearArmed = true;
+      b.textContent = "Press again to clear";
+      say("Press again to clear your numbers.");
+      setTimeout(() => { clearArmed = false; b.textContent = "Clear my numbers"; }, 5000);
+      return;
+    }
+    clearArmed = false;
+    b.textContent = "Clear my numbers";
+    state.numbers = null;
+    state.forecast = null;
+    $("log").innerHTML = "";
+    $("chips").hidden = false;
+    greeted = false;
+    toast("Your numbers have been cleared.");
+  });
+
+  // ---------- Start up ----------
+  fetch("/api/config")
+    .then((r) => r.json())
+    .then((cfg) => {
+      state.appName = cfg.appName;
+      for (const el of document.querySelectorAll(".app-name")) el.textContent = cfg.appName;
+      const sel = $("language");
+      for (const [code, label] of Object.entries(cfg.languages)) sel.add(new Option(label, code));
+      sel.value = cfg.languages[state.lang] ? state.lang : "en-GB";
+      state.lang = sel.value;
+      show(current, { focus: false });
+    })
+    .catch(() => toast("Could not reach the server. Is it running?"));
+
+  applySettings();
+  renderHome();
 </script>
 </body>
 </html>
