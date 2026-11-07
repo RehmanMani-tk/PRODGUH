@@ -22,6 +22,10 @@
       --short-to: #5a1d08;
       --warn: #9a3412;
       --warn-bg: #fdeee4;
+      --watch: #7a5600;
+      --watch-bg: #fff4d6;
+      --good: #0b6e4f;
+      --good-bg: #dff3ea;
       --focus: #1d4ed8;
       --shadow: 0 10px 30px rgba(6, 64, 45, 0.12);
       color-scheme: light;
@@ -43,6 +47,10 @@
         --short-to: #4a1706;
         --warn: #ffb68a;
         --warn-bg: #2e1a10;
+        --watch: #ffd76a;
+        --watch-bg: #2b2408;
+        --good: #3ddc97;
+        --good-bg: #0e2a1e;
         --focus: #ffd60a;
         --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
         color-scheme: dark;
@@ -106,11 +114,6 @@
     .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; text-transform: capitalize; }
     .brand .dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--accent); }
     .topbar h1 { font-size: 1.35rem; margin: 0; flex: 1; }
-    .icon-btn {
-      width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center;
-      background: var(--surface); border: 1px solid var(--border);
-      transition: transform 0.12s ease, background 0.2s;
-    }
 
     /* ---------- Buttons ---------- */
     .btn {
@@ -132,7 +135,6 @@
       border-radius: 1.75rem; padding: 1.25rem 1.25rem 1.5rem;
       background: linear-gradient(140deg, var(--card-from), var(--card-to));
       box-shadow: var(--shadow);
-      transition: background 0.4s;
     }
     .hero.short { background: linear-gradient(140deg, var(--short-from), var(--short-to)); }
     .hero::before, .hero::after {           /* soft decorative circles */
@@ -153,7 +155,10 @@
            background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35); color: #fff; }
     .hero :focus-visible { outline-color: #fff; }
 
-    .section-title { font-size: 1.15rem; margin: 1.75rem 0 0.75rem; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+                    margin: 1.75rem 0 0.75rem; }
+    .section-title { font-size: 1.15rem; margin: 0; }
+    .score { font-weight: 800; color: var(--accent); }
     .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
     .action {
       display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
@@ -165,6 +170,7 @@
       background: var(--surface); border: 1px solid var(--border); color: var(--accent);
       box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
+    .plan-btn { margin-top: 1rem; }
 
     .list { list-style: none; margin: 0; padding: 0.25rem 0; background: var(--surface);
             border: 1px solid var(--border); border-radius: 1.5rem; }
@@ -181,6 +187,15 @@
     .row.warn .row-value { color: var(--warn); }
     .row .btn { min-height: 2.75rem; padding: 0 1rem; }
     .empty { padding: 1rem; color: var(--muted); }
+    /* Health check status: always a word as well as a colour */
+    .status { flex: none; font-size: 0.8rem; font-weight: 800; padding: 0.25rem 0.6rem; border-radius: 999px; }
+    .status.good { background: var(--good-bg); color: var(--good); }
+    .status.watch { background: var(--watch-bg); color: var(--watch); }
+    .status.attention { background: var(--warn-bg); color: var(--warn); }
+    .row.check { align-items: flex-start; }
+    .why summary { cursor: pointer; color: var(--accent); font-weight: 700; font-size: 0.85rem;
+                   min-height: 2.75rem; display: flex; align-items: center; width: max-content; }
+    .why[open] summary { min-height: 2rem; }
 
     /* ---------- My money (one question at a time) ---------- */
     .track { height: 0.5rem; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 0.75rem; }
@@ -189,18 +204,26 @@
     .step-q { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.4rem; }
     .hint { color: var(--muted); margin: 0 0 1.25rem; }
     .amount-field { position: relative; }
-    .amount-field span { position: absolute; left: 1.25rem; top: 50%; transform: translateY(-50%);
-                         font-size: 2rem; font-weight: 700; color: var(--muted); pointer-events: none; }
+    .amount-field .prefix { position: absolute; left: 1.25rem; top: 50%; transform: translateY(-50%);
+                            font-size: 2rem; font-weight: 700; color: var(--muted); pointer-events: none; }
     .amount-field input {
       width: 100%; height: 5.5rem; padding: 0 1.25rem 0 3rem; border-radius: 1.5rem;
       border: 2px solid var(--border); background: var(--surface);
       font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
+    .amount-field.plain input { padding: 0 1.25rem; }
+    .amount-field.textual input { font-size: 1.5rem; height: 4.25rem; text-align: left; padding: 0 1.25rem; }
     .amount-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); outline: none; }
+    .options { display: grid; gap: 0.6rem; }
+    .option { display: flex; align-items: center; gap: 0.85rem; min-height: 3.5rem; padding: 0.75rem 1rem;
+              border: 2px solid var(--border); border-radius: 1.25rem; background: var(--surface); font-weight: 600;
+              cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+    .option input { width: 1.4rem; height: 1.4rem; accent-color: var(--accent); flex: none; margin: 0; }
+    .option:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+    .option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
     .error { color: var(--warn); font-weight: 700; min-height: 1.5rem; margin: 0.5rem 0; }
     .say { margin: 0.25rem 0 1.5rem; width: 100%; }
-    .say[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
     .btn-row { display: flex; gap: 0.75rem; }
     .btn-row #back { flex: 1; }
     .btn-row #next { flex: 2; }
@@ -238,14 +261,12 @@
     .round { width: 3.25rem; height: 3.25rem; border-radius: 50%; display: grid; place-items: center;
              border: 2px solid var(--border); background: var(--surface); flex: none; transition: transform 0.12s ease; }
     .round.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-    .round[aria-pressed="true"] { background: var(--warn-bg); color: var(--warn); border-color: var(--warn);
-                                  animation: pulse 1.2s infinite; }
-    @keyframes pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--warn) 18%, transparent); } }
 
     /* ---------- Settings ---------- */
     .group { background: var(--surface); border: 1px solid var(--border); border-radius: 1.5rem;
              padding: 0.25rem 0; margin-top: 1rem; }
     .field { padding: 0.75rem 1rem; }
+    .field + .field { border-top: 1px solid var(--border); }
     .field label { display: block; font-weight: 700; margin-bottom: 0.4rem; }
     .field select { width: 100%; min-height: 3.25rem; padding: 0 1rem; border-radius: 1rem;
                     border: 2px solid var(--border); background: var(--surface); }
@@ -262,30 +283,61 @@
     [aria-checked="true"] .switch::after { transform: translateX(1.25rem); }
     .danger { margin-top: 1.5rem; width: 100%; background: var(--surface); color: var(--warn); border-color: var(--warn); }
     .note { color: var(--muted); font-size: 0.9rem; margin-top: 1rem; }
+    .voice-help { padding: 0.75rem 1rem; }
+    .voice-help p { margin: 0 0 0.5rem; }
+    .voice-help ul { margin: 0; padding-left: 1.2rem; }
+    .voice-help li { margin: 0.2rem 0; }
 
     /* ---------- Bottom tab bar ---------- */
     .tabbar {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: end;
-      padding: 0.4rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+      display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+      padding: 0.4rem 0.25rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
       background: var(--surface); border-top: 1px solid var(--border);
     }
     .tab { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-height: 3.25rem;
-           justify-content: center; background: none; border: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600;
-           transition: color 0.2s, transform 0.12s ease; }
+           justify-content: center; background: none; border: 0; color: var(--muted); font-size: 0.78rem; font-weight: 600;
+           transition: color 0.2s, transform 0.12s ease; padding: 0; }
     .tab[aria-current="page"] { color: var(--accent); font-weight: 800; }
-    .tab.fab { padding: 0 0.5rem; }
-    .fab-circle { width: 4rem; height: 4rem; margin-top: -2rem; border-radius: 50%; display: grid; place-items: center;
+    .fab-circle { width: 4.25rem; height: 4.25rem; margin-top: -2.25rem; border-radius: 50%; display: grid; place-items: center;
                   background: var(--accent); color: var(--on-accent); border: 4px solid var(--surface);
-                  box-shadow: var(--shadow); transition: transform 0.2s ease; }
-    .fab-circle svg { width: 1.75rem; height: 1.75rem; }
-    .tab.fab[aria-current="page"] .fab-circle { transform: translateY(-2px) scale(1.04); }
+                  box-shadow: var(--shadow); transition: transform 0.2s ease, background 0.2s; }
+    .fab-circle svg { width: 1.9rem; height: 1.9rem; }
+    .talk { color: var(--text); font-weight: 800; }
+    .talk.active .fab-circle { background: var(--warn); animation: pulse 1.3s infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--warn) 22%, transparent); } }
+
+    /* ---------- Voice panel (shows what the app hears and says) ---------- */
+    .voice-panel {
+      position: absolute; left: 0.75rem; right: 0.75rem; bottom: 6rem;
+      display: flex; align-items: center; gap: 0.9rem;
+      padding: 0.9rem 1rem; border-radius: 1.5rem;
+      background: var(--surface); border: 2px solid var(--accent); box-shadow: var(--shadow);
+      transform: translateY(1rem); opacity: 0; pointer-events: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .voice-panel.show { transform: none; opacity: 1; pointer-events: auto; }
+    .wave { display: flex; align-items: center; gap: 0.2rem; height: 2rem; flex: none; }
+    .wave span { width: 0.3rem; height: 0.6rem; border-radius: 999px; background: var(--accent); }
+    .voice-panel[data-mode="listening"] .wave span { transition: height 0.08s linear; } /* height follows the mic level */
+    .voice-panel[data-mode="speaking"] .wave span { animation: wave 1.4s infinite ease-in-out; opacity: 0.7; }
+    .voice-panel[data-mode="thinking"] .wave span { animation: blink 1.2s infinite ease-in-out; }
+    .wave span:nth-child(2) { animation-delay: 0.15s !important; }
+    .wave span:nth-child(3) { animation-delay: 0.3s !important; }
+    .wave span:nth-child(4) { animation-delay: 0.45s !important; }
+    @keyframes wave { 0%, 100% { height: 0.6rem; } 50% { height: 1.9rem; } }
+    .vp-text { flex: 1; min-width: 0; }
+    .vp-text strong { display: block; }
+    .vp-text span { display: block; color: var(--muted); font-size: 0.9rem;
+                    overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+                    -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+    .voice-panel .btn { min-height: 2.75rem; padding: 0 1rem; }
 
     /* ---------- Toast ---------- */
     .toast {
-      position: absolute; left: 50%; bottom: 6rem; transform: translate(-50%, 1rem);
+      position: absolute; left: 50%; top: 1rem; transform: translate(-50%, -1rem);
       max-width: calc(100% - 2rem); width: max-content; padding: 0.75rem 1.1rem; border-radius: 1rem;
       background: var(--text); color: var(--bg); font-weight: 600; text-align: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 5;
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -303,29 +355,35 @@
     <section class="view" id="view-home" data-title="Home">
       <div class="topbar">
         <div class="brand"><span class="dot" aria-hidden="true"></span><span class="app-name">the coach</span></div>
-        <button class="icon-btn" data-go="settings" aria-label="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
-        </button>
       </div>
       <h1 class="greeting" id="greeting" tabindex="-1">Hello</h1>
-      <p class="sub">Here is your money at a glance.</p>
+      <p class="sub">Tap Talk and say what you need, or say “help”.</p>
 
       <div class="hero" id="hero"></div>
 
-      <h2 class="section-title">How can I help?</h2>
+      <div id="home-details" hidden>
+        <div class="section-head">
+          <h2 class="section-title">Money health</h2>
+          <span class="score" id="score"></span>
+        </div>
+        <ul class="list" id="health-list"></ul>
+        <button class="btn primary block plan-btn" id="plan-btn">Get my personal plan</button>
+
+        <div class="section-head"><h2 class="section-title">Looking ahead</h2></div>
+        <ul class="list" id="ahead-list"></ul>
+      </div>
+
+      <div class="section-head"><h2 class="section-title">How can I help?</h2></div>
       <div class="actions">
         <button class="action" data-topic="budget">
           <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"/><path d="M21 12a9 9 0 1 1-9-9"/></svg></span>Budget</button>
         <button class="action" data-topic="goal">
           <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>Save for a goal</button>
-        <button class="action" data-topic="bill">
+        <button class="action" data-topic="surprise">
           <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg></span>Surprise bill</button>
         <button class="action" data-topic="instalments">
           <span class="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Instalments</button>
       </div>
-
-      <h2 class="section-title">Your forecast</h2>
-      <ul class="list" id="forecast-list"></ul>
     </section>
 
     <!-- ================= COACH ================= -->
@@ -333,15 +391,16 @@
       <div class="topbar"><h1 id="coach-h" tabindex="-1">Coach</h1></div>
       <div class="log" id="log" role="log" aria-live="polite"></div>
       <div class="chips" id="chips" aria-label="Suggested topics" role="group">
+        <button class="chip" data-topic="plan">My personal plan</button>
         <button class="chip" data-topic="budget">Manage my budget</button>
         <button class="chip" data-topic="goal">Save for a goal</button>
-        <button class="chip" data-topic="bill">Surprise bill</button>
+        <button class="chip" data-topic="surprise">Surprise bill</button>
         <button class="chip" data-topic="instalments">Paying in instalments</button>
       </div>
       <form class="composer" id="composer">
         <label for="ask" class="sr-only">Ask the coach</label>
         <input id="ask" autocomplete="off" maxlength="500" placeholder="Ask about your money">
-        <button type="button" class="round" id="ask-mic" aria-pressed="false" aria-label="Speak your question">
+        <button type="button" class="round" id="ask-mic" aria-label="Speak your question">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
         <button type="submit" class="round primary" id="send" aria-label="Send">
@@ -350,7 +409,7 @@
       </form>
     </section>
 
-    <!-- ================= MY MONEY ================= -->
+    <!-- ================= MY MONEY (setup) ================= -->
     <section class="view" id="view-money" data-title="My money" hidden>
       <div class="topbar"><h1 id="money-h" tabindex="-1">My money</h1></div>
 
@@ -360,15 +419,11 @@
         <form id="step-form" novalidate>
           <h2 class="step-q" id="step-q" tabindex="-1"></h2>
           <p class="hint" id="step-hint"></p>
-          <div class="amount-field">
-            <span aria-hidden="true">£</span>
-            <input id="amount" inputmode="decimal" autocomplete="off" aria-labelledby="step-q"
-                   aria-describedby="step-hint step-error">
-          </div>
+          <div id="step-input"></div>
           <p class="error" id="step-error" role="alert"></p>
-          <button type="button" class="btn ghost say" id="say" aria-pressed="false">
+          <button type="button" class="btn ghost say" id="say">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-            <span>Say the amount</span>
+            <span>Answer by voice</span>
           </button>
           <div class="btn-row">
             <button type="button" class="btn ghost" id="back">Back</button>
@@ -378,32 +433,31 @@
       </div>
 
       <div id="review" hidden>
-        <h2 class="step-q" id="review-h" tabindex="-1">Check your numbers</h2>
+        <h2 class="step-q" id="review-h" tabindex="-1">Check your answers</h2>
         <p class="hint">Change anything that is not right, then save.</p>
         <ul class="list" id="review-list"></ul>
-        <button class="btn primary block" id="save" style="margin-top:1.25rem">Save my numbers</button>
+        <button class="btn primary block" id="save" style="margin-top:1.25rem">Save</button>
       </div>
     </section>
 
     <!-- ================= SETTINGS ================= -->
     <section class="view" id="view-settings" data-title="Settings" hidden>
-      <div class="topbar">
-        <button class="icon-btn" data-go="home" aria-label="Back to home">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
-        </button>
-        <h1 id="settings-h" tabindex="-1">Settings</h1>
-      </div>
+      <div class="topbar"><h1 id="settings-h" tabindex="-1">Settings</h1></div>
 
       <div class="group">
         <div class="field">
           <label for="language">Language</label>
           <select id="language"></select>
         </div>
+        <div class="field">
+          <label for="voice">Voice</label>
+          <select id="voice"></select>
+        </div>
       </div>
 
       <div class="group">
         <button class="switch-row" role="switch" aria-checked="true" data-setting="autoRead">
-          <span><strong>Read replies aloud</strong><small>Turn off if you use a screen reader.</small></span>
+          <span><strong>Read typed replies aloud</strong><small>Turn off if you use a screen reader. Spoken questions are always answered out loud.</small></span>
           <span class="switch" aria-hidden="true"></span>
         </button>
         <button class="switch-row" role="switch" aria-checked="false" data-setting="hide">
@@ -416,20 +470,50 @@
         </button>
       </div>
 
-      <button class="btn danger" id="clear">Clear my numbers</button>
-      <p class="note">Your numbers are only kept while the app is open. When you ask the coach,
-        your numbers and question are sent to Google's AI to write the answer.</p>
+      <div class="group voice-help">
+        <p><strong>Voice commands</strong></p>
+        <p>Press <strong>Talk</strong> or <kbd>Ctrl</kbd> + <kbd>M</kbd>, wait for the beep, then speak. Press Escape to stop.</p>
+        <ul>
+          <li>“Read my balance” or “How am I doing?”</li>
+          <li>“Set up my money”</li>
+          <li>“My personal plan”</li>
+          <li>“My rent is 650” or “Set bills to 200”</li>
+          <li>“Hide amounts” or “Show amounts”</li>
+          <li>“Go home”, “Open coach”, “My money”, “Settings”</li>
+          <li>“Repeat”, “Help”, “Stop”</li>
+          <li>Or ask any question, like “Can I afford a new phone?”</li>
+        </ul>
+      </div>
+
+      <button class="btn danger" id="clear">Clear my answers</button>
+      <p class="note">Your answers are only kept while the app is open. When you ask the coach, your answers and
+        question are sent to Google's AI to write the reply. With a natural voice, the words being spoken are sent
+        to ElevenLabs to turn them into speech. Voice input in Chrome and Edge is turned into text by Google or
+        Microsoft. The health check compares your numbers with common money-guidance guidelines; it is guidance,
+        not regulated financial advice.</p>
     </section>
   </main>
 
   <nav class="tabbar" aria-label="Main">
     <button class="tab" data-go="home" aria-current="page">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-    <button class="tab fab" data-go="coach">
-      <span class="fab-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>Coach</button>
+    <button class="tab" data-go="coach">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Coach</button>
+    <button class="tab talk" id="talk" aria-keyshortcuts="Control+M" aria-label="Talk">
+      <span class="fab-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <span aria-hidden="true" id="talk-label">Talk</span></button>
     <button class="tab" data-go="money">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h12v4"/><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M16 14.5h.01"/></svg>My money</button>
+    <button class="tab" data-go="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
   </nav>
+
+  <!-- Not a live region on purpose: a screen reader reading it aloud would be heard by the microphone. -->
+  <div class="voice-panel" id="voice-panel" data-mode="idle">
+    <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="vp-text"><strong id="vp-title">Listening</strong><span id="vp-sub"></span></div>
+    <button class="btn ghost" id="vp-stop">Stop</button>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="sr-only" id="status" aria-live="polite"></p>
@@ -439,7 +523,7 @@
   const $ = (id) => document.getElementById(id);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- Saved preferences (not money: just settings) ----------
+  // ---------- Saved preferences (settings only, never money) ----------
   function loadPref(key, fallback) {
     try { const v = localStorage.getItem("pref:" + key); return v === null ? fallback : JSON.parse(v); }
     catch { return fallback; }
@@ -450,49 +534,88 @@
 
   const state = {
     appName: "the coach",
-    numbers: null,      // kept in memory only, gone when the page closes
+    config: null,
+    profile: null,      // the setup answers: kept in memory only, gone when the page closes
     forecast: null,
+    checks: [],
+    score: null,
     lang: loadPref("lang", "en-GB"),
+    voice: loadPref("voice", "alice"),
+    naturalVoice: false,
     autoRead: loadPref("autoRead", true),
     hide: loadPref("hide", false),
     bigText: loadPref("bigText", false),
+    privateOk: false,   // asked once per session before reading money out loud
     animateNext: false,
   };
 
-  const STEPS = [
-    { key: "income", q: "How much money comes in each month?", hint: "Wages, benefits and any other income.", required: true },
-    { key: "bills", q: "How much are your bills each month?", hint: "Rent, energy, phone and council tax." },
-    { key: "food_travel", q: "How much do you spend on food and travel each month?", hint: "A rough guess is fine." },
-    { key: "other", q: "How much else do you spend each month?", hint: "Shopping, subscriptions and anything else." },
-    { key: "savings", q: "How much do you have in savings now?", hint: "Leave empty if you have none." },
-    { key: "goal", q: "Are you saving for something? How much do you need?", hint: "Leave empty if you have no goal." },
-  ];
-  const LABELS = { income: "Money in", bills: "Bills", food_travel: "Food and travel",
-                   other: "Other spending", savings: "Savings", goal: "Savings goal" };
+  // ---------- The setup questions ----------
+  // type: money (£ amount), number (months), text, yesno, choice.
+  // skip(answers) hides a question that does not apply.
+  let STEPS = [];
+  function buildSteps(cfg) {
+    const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
+    STEPS = [
+      { key: "name", type: "text", max: 40, q: "First, what should I call you?", hint: "Your first name is fine. You can leave this empty." },
+      { key: "income", type: "money", required: true, q: "How much money comes in each month, after tax?", hint: "Wages, benefits, pension and any other income." },
+      { key: "income_varies", type: "yesno", q: "Does that amount change from month to month?", hint: "For example shift work, zero-hours or self-employed." },
+      { key: "housing", type: "money", q: "How much is your rent or mortgage each month?", hint: "Leave empty if you do not pay any." },
+      { key: "bills", type: "money", q: "How much are your other bills each month?", hint: "Energy, water, council tax, phone, internet and insurance." },
+      { key: "food_travel", type: "money", q: "About how much do you spend on food and travel each month?", hint: "A rough average is fine." },
+      { key: "other", type: "money", q: "About how much else do you spend each month?", hint: "Shopping, eating out, subscriptions and hobbies." },
+      { key: "debt_repayments", type: "money", q: "How much do you pay towards debts each month?", hint: "Loans, credit cards, buy now pay later or an overdraft. Leave empty if none." },
+      { key: "debt_total", type: "money", q: "About how much do you owe in total?", hint: "A rough figure is fine.", skip: (a) => !a.debt_repayments },
+      { key: "savings", type: "money", q: "How much do you have in savings now?", hint: "Leave empty if you have none." },
+      { key: "goal_name", type: "text", max: 60, q: "Are you saving for something? What is it?", hint: "For example a laptop, a holiday or a safety net. Leave empty if not." },
+      { key: "goal_amount", type: "money", q: "How much do you need for it?", skip: (a) => !a.goal_name },
+      { key: "goal_months", type: "number", q: "In how many months would you like it?", hint: "Leave empty if there is no deadline.", skip: (a) => !a.goal_name },
+      { key: "focus", type: "choice", options: opts(cfg.focusOptions), q: "What would you like help with most?",
+        voice: "What would you like help with most? You can say: my budget, saving for a goal, a surprise bill, instalments or credit, or debt." },
+      { key: "budget_style", type: "choice", options: opts(cfg.budgetStyles), q: "How would you like to manage your budget?",
+        voice: "How would you like to manage your budget? You can say: the fifty thirty twenty rule, separate pots, or keep it simple." },
+    ];
+  }
+  const LABELS = { name: "Name", income: "Money in", income_varies: "Income changes", housing: "Rent or mortgage",
+    bills: "Other bills", food_travel: "Food and travel", other: "Other spending", debt_repayments: "Debt repayments",
+    debt_total: "Total owed", savings: "Savings", goal_name: "Saving for", goal_amount: "Goal amount",
+    goal_months: "Goal deadline", focus: "Help with", budget_style: "Budget style" };
+  // Words people might say for each choice
+  const CHOICE_WORDS = {
+    budget: ["budget", "budgeting", "manage", "managing", "spending"],
+    goal: ["goal", "save", "saving"],
+    surprise: ["surprise", "unexpected", "irregular", "emergency", "bill"],
+    instalments: ["instalment", "instalments", "installment", "installments", "credit", "later", "finance"],
+    debt: ["debt", "debts", "owe", "loan", "loans", "arrears"],
+    "50-30-20": ["50", "fifty", "rule", "split", "percent", "30", "thirty", "20", "twenty"],
+    pots: ["pot", "pots", "envelope", "envelopes", "jar", "jars", "separate"],
+    simple: ["simple", "easy", "weekly", "limit"],
+  };
   const TOPICS = {
+    plan: "Please give me my personal plan.",
     budget: "Help me manage my monthly budget.",
     goal: "Help me save for my goal.",
-    bill: "Help me prepare for a surprise or irregular bill.",
+    surprise: "Help me prepare for a surprise or irregular bill.",
     instalments: "Explain how paying in instalments works, and whether my numbers can afford it.",
   };
 
   // ---------- Small helpers ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   function gbp(v) {
     return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP",
       minimumFractionDigits: v % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(v);
   }
-  function money(v) {   // amount as HTML, respecting "Hide amounts"
-    return state.hide
-      ? '<span aria-hidden="true">••••</span><span class="sr-only">hidden</span>'
-      : esc(gbp(v));
+  const HIDDEN = '<span aria-hidden="true">••••</span><span class="sr-only">hidden</span>';
+  function money(v) { return state.hide ? HIDDEN : esc(gbp(v)); }
+  function maskText(text) {   // hide £ amounts inside sentences from the server
+    return state.hide ? esc(text).replace(/£[\d,.]+/g, HIDDEN) : esc(text);
   }
   function months(m) {
     if (m < 1) return "less than a month";
     const r = Math.round(m * 10) / 10;
     return r === 1 ? "1 month" : `${r} months`;
   }
-  function say(msg) { $("status").textContent = ""; setTimeout(() => ($("status").textContent = msg), 50); }
+  function announce(msg) { $("status").textContent = ""; setTimeout(() => ($("status").textContent = msg), 50); }
   let toastTimer;
   function toast(msg) {
     const t = $("toast");
@@ -510,16 +633,15 @@
     return data;
   }
   const ICONS = {
-    in: '<path d="M12 19V5M5 12l7-7 7 7"/>',
-    out: '<path d="M12 5v14M5 12l7 7 7-7"/>',
-    piggy: '<path d="M4 11a7 6 0 0 1 13-2h2v4l-2 1v3h-3v-2H9v2H6v-3a6 6 0 0 1-2-3z"/><path d="M15 10h.01"/>',
+    up: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     alert: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>',
-    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    gauge: '<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-4"/>',
     eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M3 3l18 18"/>',
     speaker: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
   };
   const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+  const STATUS_WORD = { good: "Good", watch: "Keep an eye on", attention: "Needs attention" };
 
   // ---------- Navigation between screens ----------
   let current = "home";
@@ -531,7 +653,7 @@
       v.classList.remove("enter");
       if (on) { void v.offsetWidth; v.classList.add("enter"); }
     }
-    for (const t of document.querySelectorAll(".tab")) {
+    for (const t of document.querySelectorAll(".tab[data-go]")) {
       if (t.dataset.go === name) t.setAttribute("aria-current", "page");
       else t.removeAttribute("aria-current");
     }
@@ -542,16 +664,13 @@
     if (name === "home") renderHome();
     if (name === "coach") greetOnce();
     if (focus) {
-      const h = view.querySelector("h1, #step-q, #review-h");
       const target = name === "money" ? (!$("review").hidden ? $("review-h") : $("step-q")) : view.querySelector("h1");
-      (target || h).focus({ preventScroll: true });
+      target.focus({ preventScroll: true });
     }
   }
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (btn) haptic();
+    if (e.target.closest("button")) haptic();
     const go = e.target.closest("[data-go]");
     if (go) { show(go.dataset.go); return; }
     const topic = e.target.closest("[data-topic]");
@@ -562,19 +681,19 @@
   // ---------- Home ----------
   function renderHome() {
     const h = new Date().getHours();
-    $("greeting").textContent = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    const hello = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    $("greeting").textContent = state.profile && state.profile.name ? `${hello}, ${state.profile.name}` : hello;
     const hero = $("hero");
-    const list = $("forecast-list");
     const f = state.forecast;
+    $("home-details").hidden = !f;
 
     if (!f) {
       hero.classList.remove("short");
       hero.innerHTML = `
         <p class="hero-label">Welcome</p>
-        <p class="hero-title">Let's set up your money</p>
-        <p class="hero-sub">It takes about a minute. You can type or speak.</p>
+        <p class="hero-title">Let's get to know your money</p>
+        <p class="hero-sub">A few short questions, about two minutes. You can type or speak. Say “set up my money”, or press Start.</p>
         <button class="btn" data-go="money">Start</button>`;
-      list.innerHTML = `<li class="empty">Your forecast will appear here once you add your numbers.</li>`;
       return;
     }
 
@@ -587,32 +706,34 @@
       </div>
       <p class="hero-amount" id="hero-amount">${money(Math.abs(left))}</p>
       <p class="hero-sub">${money(f.monthly_income)} in &middot; ${money(f.monthly_spending)} out</p>`;
-
     if (state.animateNext && !state.hide && !reducedMotion) countUp($("hero-amount"), Math.abs(left));
     state.animateNext = false;
 
-    const rows = [
-      row("in", "Money in", "Each month", money(f.monthly_income)),
-      row("out", "Money out", "Bills, food, travel and other", money(f.monthly_spending)),
-      row("piggy", "Savings",
-          f.months_savings_cover_spending != null ? `Covers ${months(f.months_savings_cover_spending)} of spending` : "",
-          money(f.savings)),
-    ];
-    if (f.months_until_savings_run_out != null) {
-      rows.push(row("alert", "Savings could run out", "If nothing changes",
-                    f.months_until_savings_run_out === 0 ? "Now" : `In ${months(f.months_until_savings_run_out)}`, "warn"));
+    // Money health check (compared with common money-guidance guidelines)
+    $("score").textContent = state.score != null ? `${state.score} out of 10` : "";
+    $("health-list").innerHTML = state.checks.map((c) => `
+      <li class="row check">
+        <span class="row-text"><span class="row-title">${esc(c.title)}</span>
+          <span class="row-sub">${maskText(c.value)}</span>
+          <details class="why"><summary>Why?</summary><span class="row-sub">${maskText(c.guideline)}</span></details></span>
+        <span class="status ${c.status}">${STATUS_WORD[c.status]}</span></li>`).join("");
+
+    // Looking ahead ("financial time travel")
+    const rows = f.projection.map((p) => row("up", `In ${p.months} months`,
+      f.income_varies ? `Likely between ${money(p.low)} and ${money(p.high)}` : "Savings, if things stay the same",
+      money(p.expected)));
+    if (f.possible_shortfall_in_months != null) {
+      rows.push(row("alert", "Early warning",
+        left < 0 ? "More is going out than coming in" : "In a bad month, if your income drops",
+        `Money could run short in ${months(f.possible_shortfall_in_months)}`, "warn"));
     }
-    if (f.goal > 0) {
-      const v = f.months_to_goal === 0 ? "Reached"
-              : f.months_to_goal == null ? "Not yet" : `${months(f.months_to_goal)}`;
-      rows.push(row("target", "Goal", `Target ${money(f.goal)}`, v, f.months_to_goal == null ? "warn" : ""));
-    }
-    list.innerHTML = rows.join("");
+    rows.push(row("gauge", `Forecast confidence: ${cap(f.confidence)}`, `Because ${f.confidence_reason}.`, ""));
+    $("ahead-list").innerHTML = rows.join("");
   }
   function row(ic, title, sub, value, tone = "") {
     return `<li class="row ${tone}"><span class="row-icon">${icon(ic)}</span>
       <span class="row-text"><span class="row-title">${title}</span>${sub ? `<span class="row-sub">${sub}</span>` : ""}</span>
-      <span class="row-value">${value}</span></li>`;
+      ${value ? `<span class="row-value">${value}</span>` : ""}</li>`;
   }
   function countUp(el, target) {
     const final = gbp(target);
@@ -621,30 +742,66 @@
     const start = performance.now(), dur = 700;
     function frame(now) {
       const p = Math.min(1, (now - start) / dur);
-      const eased = 1 - Math.pow(1 - p, 3);
-      tick.textContent = gbp(Math.round(target * eased));
+      tick.textContent = gbp(Math.round(target * (1 - Math.pow(1 - p, 3))));
       if (p < 1) requestAnimationFrame(frame); else tick.textContent = final;
     }
     requestAnimationFrame(frame);
+  }
+  // The spoken summary, built in code from the forecast (the AI is not involved).
+  function summaryText() {
+    const f = state.forecast;
+    const left = f.left_over_each_month;
+    const parts = [left >= 0 ? `You have ${gbp(left)} left over each month.` : `You are short by ${gbp(-left)} each month.`,
+                   `Money in is ${gbp(f.monthly_income)}, and money out is ${gbp(f.monthly_spending)}.`];
+    if (state.score != null) parts.push(`Your money health score is ${state.score} out of 10.`);
+    const weak = state.checks.filter((c) => c.status === "attention").map((c) => c.title.toLowerCase());
+    if (weak.length) parts.push(`The main thing${weak.length > 1 ? "s" : ""} to look at: ${weak.join(", and ")}.`);
+    const year = f.projection[f.projection.length - 1];
+    parts.push(f.income_varies
+      ? `In 12 months your savings could be between ${gbp(year.low)} and ${gbp(year.high)}.`
+      : `In 12 months your savings could be about ${gbp(year.expected)}.`);
+    if (f.possible_shortfall_in_months != null) parts.push(`Early warning: money could run short in ${months(f.possible_shortfall_in_months)}.`);
+    parts.push(`I am ${f.confidence === "high" ? "fairly sure" : f.confidence === "medium" ? "only partly sure" : "not very sure"} about this, because ${f.confidence_reason}.`);
+    return parts.join(" ");
   }
 
   // ---------- My money: one question at a time ----------
   let step = 0;
   let draft = {};
+  const visible = (i) => !(STEPS[i].skip && STEPS[i].skip(draft));
+  function nextIndex(i, dir) { do { i += dir; } while (i >= 0 && i < STEPS.length && !visible(i)); return i; }
   function openMoney() {
-    draft = { ...(state.numbers || {}) };
-    if (state.numbers) { showReview(false); } else { step = 0; $("review").hidden = true; $("stepper").hidden = false; renderStep(0); }
+    draft = { ...(state.profile || {}) };
+    if (state.profile) { showReview(false); }
+    else { step = 0; $("review").hidden = true; $("stepper").hidden = false; renderStep(0); }
   }
   function renderStep(dir) {
     const s = STEPS[step];
     $("step-q").textContent = s.q;
     $("step-hint").textContent = s.hint || "";
-    $("amount").value = draft[s.key] ?? "";
     $("step-error").textContent = "";
-    $("step-count").textContent = `Question ${step + 1} of ${STEPS.length}`;
-    $("bar").style.width = `${(step / STEPS.length) * 100}%`;
-    $("back").hidden = step === 0;
-    $("next").textContent = step === STEPS.length - 1 ? "Review" : "Next";
+    const shown = STEPS.filter((_, i) => visible(i));
+    const pos = shown.indexOf(s);
+    $("step-count").textContent = `Question ${pos + 1} of ${shown.length}`;
+    $("bar").style.width = `${(pos / shown.length) * 100}%`;
+    $("back").hidden = nextIndex(step, -1) < 0;
+    $("next").textContent = nextIndex(step, 1) >= STEPS.length ? "Review" : "Next";
+
+    const box = $("step-input");
+    const v = draft[s.key];
+    if (s.type === "money" || s.type === "number" || s.type === "text") {
+      const cls = s.type === "money" ? "" : s.type === "number" ? "plain" : "textual";
+      box.innerHTML = `<div class="amount-field ${cls}">${s.type === "money" ? '<span class="prefix" aria-hidden="true">£</span>' : ""}
+        <input id="answer" ${s.type === "text" ? `maxlength="${s.max}" autocomplete="${s.key === "name" ? "given-name" : "off"}"` : 'inputmode="decimal" autocomplete="off"'}
+          aria-labelledby="step-q" aria-describedby="step-hint step-error"></div>`;
+      $("answer").value = v == null || (s.type !== "text" && v === 0 && !s.required) ? "" : v;
+    } else {
+      const options = s.type === "yesno" ? [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] : s.options;
+      const selected = s.type === "yesno" ? (v === true ? "yes" : v === false ? "no" : "") : v;
+      box.innerHTML = `<div class="options" role="radiogroup" aria-labelledby="step-q">` + options.map((o) => `
+        <label class="option"><input type="radio" name="choice" value="${esc(o.value)}" ${o.value === selected ? "checked" : ""}>
+          <span>${esc(o.label)}</span></label>`).join("") + `</div>`;
+    }
     const form = $("step-form");
     form.classList.remove("slide-next", "slide-back");
     if (dir) { void form.offsetWidth; form.classList.add(dir > 0 ? "slide-next" : "slide-back"); }
@@ -657,26 +814,49 @@
     const n = Number(s);
     return n > 10000000 ? null : n;
   }
+  // Read the answer on screen for the current question. Returns { ok, value } or { ok: false, error }.
+  function readAnswer(s) {
+    if (s.type === "money" || s.type === "number") {
+      const v = parseAmount($("answer").value);
+      if (v === null) return { ok: false, error: s.type === "money" ? "Please enter an amount in pounds, like 250 or 1200.50." : "Please enter a number of months, like 6." };
+      if (v === "" && s.required) return { ok: false, error: "Please enter an amount. You can enter 0." };
+      if (s.type === "number" && v !== "" && (v % 1 !== 0 || v > 600)) return { ok: false, error: "Please enter a whole number of months, up to 600." };
+      return { ok: true, value: v === "" ? 0 : v };
+    }
+    if (s.type === "text") return { ok: true, value: $("answer").value.trim().slice(0, s.max) };
+    const picked = document.querySelector('#step-input input[name="choice"]:checked');
+    if (s.type === "yesno") return { ok: true, value: picked ? picked.value === "yes" : false };
+    return { ok: true, value: picked ? picked.value : "" };
+  }
+  function goNext() {
+    const n = nextIndex(step, 1);
+    if (n < STEPS.length) { step = n; renderStep(1); } else showReview(true);
+  }
   $("step-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const s = STEPS[step];
-    const v = parseAmount($("amount").value);
-    if (v === null) { $("step-error").textContent = "Please enter an amount in pounds, like 250 or 1200.50."; $("amount").focus(); return; }
-    if (v === "" && s.required) { $("step-error").textContent = "Please enter an amount. You can enter 0."; $("amount").focus(); return; }
-    draft[s.key] = v === "" ? 0 : v;
-    if (step < STEPS.length - 1) { step++; renderStep(1); }
-    else showReview(true);
+    const r = readAnswer(s);
+    if (!r.ok) { $("step-error").textContent = r.error; ($("answer") || $("step-q")).focus(); return; }
+    draft[s.key] = r.value;
+    goNext();
   });
-  $("back").addEventListener("click", () => { if (step > 0) { step--; renderStep(-1); } });
+  $("back").addEventListener("click", () => { const p = nextIndex(step, -1); if (p >= 0) { step = p; renderStep(-1); } });
 
+  function displayValue(s, v) {
+    if (s.type === "money") return gbp(v || 0);
+    if (s.type === "number") return v ? `${v} months` : "No deadline";
+    if (s.type === "yesno") return v ? "Yes" : "No";
+    if (s.type === "choice") { const o = s.options.find((x) => x.value === v); return o ? o.label : "Not chosen"; }
+    return v || "Not given";
+  }
   function showReview(animate) {
     $("stepper").hidden = true;
     $("review").hidden = false;
     $("bar").style.width = "100%";
-    $("review-list").innerHTML = STEPS.map((s, i) => `
+    $("review-list").innerHTML = STEPS.map((s, i) => visible(i) ? `
       <li class="row"><span class="row-text"><span class="row-title">${LABELS[s.key]}</span>
-        <span class="row-sub">${esc(gbp(draft[s.key] || 0))}</span></span>
-        <button class="btn ghost" data-edit="${i}" aria-label="Change ${LABELS[s.key]}">Change</button></li>`).join("");
+        <span class="row-sub">${esc(displayValue(s, draft[s.key]))}</span></span>
+        <button class="btn ghost" data-edit="${i}" aria-label="Change ${LABELS[s.key]}">Change</button></li>` : "").join("");
     const r = $("review");
     r.classList.remove("slide-next");
     if (animate) { void r.offsetWidth; r.classList.add("slide-next"); $("review-h").focus({ preventScroll: true }); }
@@ -689,71 +869,663 @@
     $("stepper").hidden = false;
     renderStep(-1);
   });
+  // Fill in defaults for skipped questions, then ask the server to do the maths.
+  function completeProfile(a) {
+    const p = { ...a };
+    for (const s of STEPS) {
+      if (s.skip && s.skip(p)) p[s.key] = s.type === "text" || s.type === "choice" ? "" : 0;
+      if (p[s.key] == null) p[s.key] = s.type === "yesno" ? false : s.type === "text" || s.type === "choice" ? "" : 0;
+    }
+    return p;
+  }
+  async function saveProfile(answers) {
+    const p = completeProfile(answers);
+    const data = await post("/api/forecast", p);
+    state.profile = p;
+    state.forecast = data.forecast;
+    state.checks = data.checks;
+    state.score = data.score;
+    state.animateNext = true;
+    if (current === "home") renderHome();
+  }
   $("save").addEventListener("click", async () => {
     const btn = $("save");
     btn.disabled = true;
     try {
-      const data = await post("/api/forecast", draft);
-      state.numbers = { ...draft };
-      state.forecast = data.forecast;
-      state.animateNext = true;
+      await saveProfile(draft);
       show("home");
-      toast("Saved. Your numbers are kept only while the app is open.");
+      toast("Saved. Your answers are kept only while the app is open.");
     } catch (err) { toast(err.message); }
     finally { btn.disabled = false; }
   });
+  $("plan-btn").addEventListener("click", () => openTopic("plan"));
 
-  // ---------- Speech: listening ----------
+  // =====================================================================
+  // VOICE: speaking, listening, and voice commands
+  // =====================================================================
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null;
-  function listen(button, onText) {
-    if (rec) { rec.stop(); return; }
-    stopSpeaking();
-    rec = new Recognition();
-    rec.lang = state.lang;
-    rec.interimResults = false;
-    rec.onstart = () => { button.setAttribute("aria-pressed", "true"); say("Listening."); };
-    rec.onresult = (e) => onText(e.results[0][0].transcript);
-    rec.onerror = (e) => toast(e.error === "not-allowed"
-      ? "Microphone access is blocked. You can type instead." : "Sorry, I did not catch that.");
-    rec.onend = () => { button.setAttribute("aria-pressed", "false"); rec = null; };
-    rec.start();
-  }
-  if (!Recognition) { $("say").hidden = true; $("ask-mic").hidden = true; }
+  const CANCEL = Symbol("cancel");
+  let sessionId = 0;     // goes up every time voice is stopped, so old steps know to quit
+  let activeHear = null; // the listening in progress, so Stop can end it
+  let voiceBusy = false;
+  let lastSpoken = "";
+  let browserSttBroken = !Recognition; // true when the browser's own speech-to-text fails
+  let lastHearProblem = "";
 
-  $("say").addEventListener("click", () => listen($("say"), (text) => {
-    const t = text.toLowerCase();
-    let n = null;
-    if (/\b(zero|nothing|none|no)\b/.test(t)) n = 0;
-    const m = t.replace(/,/g, "").match(/\d+(\.\d{1,2})?/);
-    if (m) n = Number(m[0]);
-    if (n === null) { const msg = "Sorry, I did not hear a number. Please try again or type it."; toast(msg); speak(msg); return; }
-    $("amount").value = n;
-    $("step-error").textContent = "";
-    const msg = `I heard ${gbp(n)}. If that is right, press Next. If not, try again or type it.`;
-    say(msg);
-    speak(msg);
-  }));
-
-  // ---------- Speech: talking ----------
+  // ---- Talking. Uses the ElevenLabs natural voice through our server, and falls back
+  // to the browser's own voice if that is off or fails. Resolves when finished.
+  const audioCache = new Map();  // short phrases are reused, which saves time and voice credits
+  let speakTurn = 0;
+  let currentAudio = null;
+  let finishCurrent = null;
+  let naturalFailures = 0;
   function speak(text) {
-    if (!("speechSynthesis" in window) || !text) return;
-    speechSynthesis.cancel();
+    stopSpeaking();
+    return new Promise(async (resolve) => {
+      if (!text) return resolve();
+      lastSpoken = text;
+      const turn = ++speakTurn;
+      let done = false;
+      const finish = () => { if (!done) { done = true; if (finishCurrent === finish) finishCurrent = null; resolve(); } };
+      finishCurrent = finish;
+      if (state.naturalVoice && state.voice !== "browser" && naturalFailures < 3) {
+        try {
+          const key = state.voice + "|" + text;
+          let url = audioCache.get(key);
+          if (!url) {
+            const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                     body: JSON.stringify({ text, voice: state.voice }) });
+            if (!res.ok) throw new Error("natural voice failed");
+            url = URL.createObjectURL(await res.blob());
+            if (text.length < 160) audioCache.set(key, url);
+          }
+          if (turn !== speakTurn) return finish();      // stopped while it was loading
+          const audio = new Audio(url);
+          currentAudio = audio;
+          audio.onended = finish;
+          audio.onerror = finish;
+          await audio.play();
+          naturalFailures = 0;
+          return;
+        } catch {
+          if (turn !== speakTurn) return finish();
+          naturalFailures++;
+          if (naturalFailures === 3) toast("The natural voice is not available. Using the browser voice.");
+        }
+      }
+      browserSpeak(text, finish);
+    });
+  }
+  function browserSpeak(text, finish) {
+    if (!("speechSynthesis" in window)) return finish();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = state.lang;
     const voices = speechSynthesis.getVoices();
     u.voice = voices.find((v) => v.lang === u.lang) || voices.find((v) => v.lang.startsWith(u.lang.slice(0, 2))) || null;
+    u.onend = finish;
+    u.onerror = finish;
+    setTimeout(finish, 3000 + text.length * 90);  // safety net if the browser never says "finished"
     speechSynthesis.speak(u);
   }
-  function stopSpeaking() { if ("speechSynthesis" in window) speechSynthesis.cancel(); }
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") stopSpeaking(); });
+  function stopSpeaking() {
+    speakTurn++;
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    if (finishCurrent) finishCurrent();
+  }
+
+  // ---- Short beeps so people know when the microphone is on, without seeing the screen.
+  let audioCtx;
+  function beep(kind) {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const notes = kind === "start" ? [660, 880] : [880, 560];
+      let t = audioCtx.currentTime;
+      for (const freq of notes) {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.13);
+        t += 0.11;
+      }
+    } catch {}
+  }
+
+  // ---- Voice panel and Talk button look
+  function voiceUI(mode, sub = "") {
+    const panel = $("voice-panel");
+    panel.dataset.mode = mode;
+    panel.classList.toggle("show", mode !== "idle");
+    $("vp-title").textContent = { listening: "Listening…", speaking: "Speaking…", thinking: "Thinking…" }[mode] || "";
+    $("vp-sub").textContent = sub;
+    const talk = $("talk");
+    talk.classList.toggle("active", mode !== "idle");
+    talk.setAttribute("aria-label", mode === "idle" ? "Talk" : "Stop talking");
+    $("talk-label").textContent = mode === "idle" ? "Talk" : "Stop";
+  }
+
+  // ---- Stop everything: listening, speaking and any voice conversation in progress.
+  function stopAll() {
+    sessionId++;
+    if (activeHear) activeHear.cancel();
+    stopSpeaking();
+    voiceBusy = false;
+    voiceUI("idle");
+  }
+  function check(sid) { if (sid !== sessionId) throw CANCEL; }
+
+  async function vSpeak(sid, text) {
+    check(sid);
+    voiceUI("speaking", text);
+    await speak(text);
+    check(sid);
+  }
+
+  // ---- Listen once. Resolves with what was said, or null if nothing was heard.
+  // Two ways of hearing run together, so voice works in more browsers:
+  //  1. the browser's own speech-to-text (fast; Chrome and Edge), and
+  //  2. our own recording. If the browser gives no words but we heard someone
+  //     speak, the recording is sent to /api/transcribe and the AI writes the words.
+  // We also measure the sound level, to spot a muted or missing microphone.
+  function hear(sid) {
+    return new Promise(async (resolve) => {
+      if (sid !== sessionId) return resolve(CANCEL);
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      } catch (e) {
+        const msg = e.name === "NotAllowedError"
+          ? "Microphone access is blocked. Click the icon at the left of the address bar and allow the microphone."
+          : e.name === "NotFoundError" ? "I cannot find a microphone. Please plug one in, then try again."
+          : "I cannot use the microphone right now.";
+        toast(msg);
+        stopAll();
+        speak(msg);
+        return resolve(CANCEL);
+      }
+      if (sid !== sessionId) { stream.getTracks().forEach((t) => t.stop()); return resolve(CANCEL); }
+
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const proc = audioCtx.createScriptProcessor(4096, 1, 1);
+      const silent = audioCtx.createGain();
+      silent.gain.value = 0;                       // keeps the recorder running without playing anything
+      source.connect(proc); proc.connect(silent); silent.connect(audioCtx.destination);
+
+      const chunks = [];
+      const bars = document.querySelectorAll("#voice-panel .wave span");
+      const started = performance.now();
+      let noise = Infinity, peak = 0, speech = false, lastLoud = 0;
+      let text = "", done = false, rec = null;
+      let mode = browserSttBroken ? "own" : "browser";  // who decides when the person has finished
+
+      proc.onaudioprocess = (e) => {
+        if (done) return;
+        const input = e.inputBuffer.getChannelData(0);
+        chunks.push(new Float32Array(input));
+        let sum = 0;
+        for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+        const level = Math.sqrt(sum / input.length);
+        bars.forEach((b, i) => (b.style.height = `${0.5 + Math.min(1, level * (10 + i * 4)) * 1.5}rem`));
+        const ms = performance.now() - started;
+        // Learn the room's background noise from the quietest moment at the start
+        // (the quietest, so someone who starts talking straight away is not mistaken for noise).
+        if (ms < 450) { noise = Math.min(noise, level); return; }
+        peak = Math.max(peak, level);
+        const threshold = Math.min(0.05, Math.max(0.012, (isFinite(noise) ? noise : 0) * 3));
+        if (level > threshold) { speech = true; lastLoud = ms; }
+        if (mode === "own") {
+          if (speech && ms - lastLoud > 1300) finish();      // they stopped talking
+          else if (!speech && ms > 7000) finish();          // nobody spoke
+        }
+        if (ms > 15000) finish();                          // never listen for too long
+      };
+
+      async function finish(cancelled = false) {
+        if (done) return;
+        done = true;
+        activeHear = null;
+        if (rec) { try { rec.abort(); } catch {} }
+        proc.onaudioprocess = null;
+        try { source.disconnect(); proc.disconnect(); silent.disconnect(); } catch {}
+        stream.getTracks().forEach((t) => t.stop());
+        bars.forEach((b) => (b.style.height = ""));
+        if (cancelled || sid !== sessionId) return resolve(CANCEL);
+        beep("end");
+        if (text.trim()) { lastHearProblem = ""; return resolve(text.trim()); }
+        if (!speech) {
+          lastHearProblem = peak < 0.004 ? "silent-mic" : "no-speech";
+          return resolve(null);
+        }
+        // We heard someone, but the browser gave no words: ask the server to listen.
+        voiceUI("thinking", "Working out what you said…");
+        try {
+          const t = await transcribe(encodeWav(chunks, audioCtx.sampleRate));
+          lastHearProblem = t ? "" : "unclear";
+          if (t) $("vp-sub").textContent = "“" + t + "”";
+          resolve(sid !== sessionId ? CANCEL : t || null);
+        } catch {
+          lastHearProblem = "unclear";
+          resolve(sid !== sessionId ? CANCEL : null);
+        }
+      }
+      activeHear = { cancel: () => finish(true) };
+
+      if (mode === "browser") {
+        rec = new Recognition();
+        rec.lang = state.lang;
+        rec.interimResults = true;
+        rec.onresult = (e) => {
+          text = Array.from(e.results).map((r) => r[0].transcript).join("");
+          $("vp-sub").textContent = "“" + text + "”";
+        };
+        rec.onerror = (e) => {
+          // These mean the browser's speech service is not usable here (for example Brave,
+          // or no connection to it). Switch to our own recording for the rest of the session.
+          if (["network", "service-not-allowed", "language-not-supported", "audio-capture"].includes(e.error)) {
+            browserSttBroken = true;
+            mode = "own";
+          }
+        };
+        rec.onend = () => { rec = null; if (mode === "browser") finish(); };
+      }
+      voiceUI("listening", "Speak now");
+      beep("start");
+      setTimeout(() => {           // short pause so the beep is not picked up as speech
+        if (done || !rec) return;
+        try { rec.start(); } catch { browserSttBroken = true; mode = "own"; rec = null; }
+      }, 250);
+    });
+  }
+
+  // Package the recording as a small WAV file (16 kHz, mono) for the server.
+  function encodeWav(chunks, inRate) {
+    const outRate = 16000;
+    let length = 0;
+    for (const c of chunks) length += c.length;
+    const all = new Float32Array(length);
+    let offset = 0;
+    for (const c of chunks) { all.set(c, offset); offset += c.length; }
+    const ratio = inRate / outRate;
+    const pcm = new Int16Array(Math.floor(length / ratio));
+    for (let i = 0; i < pcm.length; i++) {
+      const from = Math.floor(i * ratio), to = Math.min(length, Math.floor((i + 1) * ratio));
+      let sum = 0;
+      for (let j = from; j < to; j++) sum += all[j];
+      const v = Math.max(-1, Math.min(1, sum / Math.max(1, to - from)));
+      pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+    const buffer = new ArrayBuffer(44 + pcm.length * 2);
+    const view = new DataView(buffer);
+    const text = (at, s) => { for (let i = 0; i < s.length; i++) view.setUint8(at + i, s.charCodeAt(i)); };
+    text(0, "RIFF"); view.setUint32(4, 36 + pcm.length * 2, true); text(8, "WAVE");
+    text(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, outRate, true); view.setUint32(28, outRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    text(36, "data"); view.setUint32(40, pcm.length * 2, true);
+    new Int16Array(buffer, 44).set(pcm);
+    return new Blob([buffer], { type: "audio/wav" });
+  }
+
+  async function transcribe(wav) {
+    const form = new FormData();
+    form.append("audio", wav, "speech.wav");
+    form.append("language", state.lang);
+    const res = await fetch("/api/transcribe", { method: "POST", body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Could not understand the recording.");
+    return (data.text || "").trim();
+  }
+
+  function notHeardMessage() {
+    if (lastHearProblem === "silent-mic")
+      return "I could not hear any sound from your microphone. Check it is switched on and not muted, then press Talk again.";
+    if (lastHearProblem === "unclear") return "Sorry, I could not make out what you said. Please press Talk and try again.";
+    return "Sorry, I did not hear anything. Press Talk, wait for the beep, then speak.";
+  }
+
+  // ---- Ask a yes or no question out loud. Returns true, false, or null (unclear).
+  function parseYesNo(t) {
+    if (!t) return null;
+    t = t.toLowerCase();
+    if (/\b(no|nope|nah|wrong|not|incorrect|don't|dont)\b/.test(t)) return false;
+    if (/\b(yes|yeah|yep|yup|correct|right|sure|ok|okay|please|i am|it is|it does)\b/.test(t)) return true;
+    return null;
+  }
+  async function confirmYesNo(sid, question) {
+    let prompt = question;
+    for (let i = 0; i < 2; i++) {
+      await vSpeak(sid, prompt);
+      const t = await hear(sid);
+      check(sid);
+      const yn = parseYesNo(t);
+      if (yn !== null) return yn;
+      prompt = "Sorry, please say yes or no.";
+    }
+    return false;
+  }
+
+  // ---- Turn speech like "£1,450", "1.5k" or "two hundred and fifty pounds" into a number.
+  const SMALL = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+    ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+    eighteen: 18, nineteen: 19 };
+  const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  function parseSpokenNumber(raw) {
+    if (raw == null) return null;
+    const s = String(raw).toLowerCase().replace(/[£,]/g, "")
+      .replace(/\b(pounds?|lbs?|quid|gbp|a month|per month|each month|every month|monthly)\b/g, " ");
+    const d = s.match(/(\d+(?:\.\d{1,2})?)\s*(k|thousand|grand)?\b/);
+    if (d) {
+      let n = parseFloat(d[1]);
+      if (d[2]) n *= 1000;
+      return n <= 10000000 ? Math.round(n * 100) / 100 : null;
+    }
+    let total = 0, cur = 0, seen = false;
+    for (const w of s.split(/[\s-]+/)) {
+      if (w === "a" && !seen) cur = 1;
+      else if (w in SMALL) { cur += SMALL[w]; seen = true; }
+      else if (w in TENS) { cur += TENS[w]; seen = true; }
+      else if (w === "hundred") { cur = (cur || 1) * 100; seen = true; }
+      else if (w === "thousand" || w === "grand") { total += (cur || 1) * 1000; cur = 0; seen = true; }
+      else if (w === "million") { total += (cur || 1) * 1000000; cur = 0; seen = true; }
+    }
+    return seen ? total + cur : null;
+  }
+  // Pick a choice from what was said: "the second one", "pots", "fifty thirty twenty".
+  function matchChoice(s, said) {
+    const t = said.toLowerCase();
+    // "the second one" must mean option 2, so bare numbers only count when said alone.
+    const ordinals = ["one|first", "two|second", "three|third", "four|fourth", "five|fifth"].map((pair) => {
+      const [num, ord] = pair.split("|");
+      return new RegExp(`\\b${ord}\\b|\\b(number|option) ${num}\\b|^${num}$`);
+    });
+    let best = null, bestScore = 0;
+    for (const o of s.options) {
+      const score = (CHOICE_WORDS[o.value] || []).filter((w) => new RegExp(`\\b${w}\\b`).test(t)).length;
+      if (score > bestScore) { best = o; bestScore = score; }
+    }
+    if (best) return best;
+    const i = ordinals.findIndex((r) => r.test(t));
+    return i >= 0 && s.options[i] ? s.options[i] : null;
+  }
+  function cleanSpokenText(s, said) {
+    let t = said.trim().replace(/[.!?]+$/, "");
+    if (s.key === "name") t = t.replace(/^(my name is|my name's|i am|i'm|im|it's|its|call me|you can call me)\s+/i, "");
+    if (s.key === "goal_name") t = t.replace(/^(i'm saving for|im saving for|i am saving for|saving for|for)\s+/i, "");
+    if (s.key === "name") t = t.split(/\s+/).map(cap).join(" ");
+    return t.slice(0, s.max);
+  }
+
+  // ---- Before reading money details out loud, check nobody can overhear (once per session).
+  async function ensurePrivate(sid) {
+    if (state.privateOk) return true;
+    const ok = await confirmYesNo(sid,
+      "Before I read your money details out loud: are you somewhere private, or using headphones? Say yes or no.");
+    if (ok) { state.privateOk = true; return true; }
+    await vSpeak(sid, "Okay, I will not read them out. Your details are on the screen.");
+    return false;
+  }
+
+  // ---- Run any voice task. Pressing Talk again, Stop, or Escape cancels it.
+  async function runVoice(task) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast("This browser cannot use the microphone. Please try Chrome or Edge.");
+      await speak("This browser cannot use the microphone. Please try Chrome or Edge. You can still type.");
+      return;
+    }
+    if (voiceBusy) { stopAll(); return; }
+    stopAll();
+    voiceBusy = true;
+    const sid = sessionId;
+    try {
+      await task(sid);
+    } catch (e) {
+      if (e !== CANCEL) { console.error(e); toast("Sorry, something went wrong with voice."); }
+    } finally {
+      if (sid === sessionId) { voiceBusy = false; voiceUI("idle"); }
+    }
+  }
+
+  // ---- The Talk button: listen for one command or question.
+  function talk() {
+    runVoice(async (sid) => {
+      const text = await hear(sid);
+      check(sid);
+      if (text === null) return vSpeak(sid, notHeardMessage());
+      await handleCommand(sid, text);
+    });
+  }
+  $("talk").addEventListener("click", talk);
+  $("vp-stop").addEventListener("click", stopAll);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") stopAll();
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "m") { e.preventDefault(); talk(); }
+  });
+
+  const HELP = "You can say: read my balance, or how am I doing. Set up my money. My personal plan. " +
+    "My rent is, then an amount. Hide amounts, or show amounts. Go home, open coach, my money, or settings. " +
+    "Bigger text. Repeat. Stop. Or just ask me any question about money, like: can I afford a new phone?";
+
+  // Fixed commands are matched here, in English. Anything else goes to the AI coach as a question.
+  async function handleCommand(sid, said) {
+    const t = said.toLowerCase().replace(/[.,!?'’]/g, "").replace(/\s+/g, " ").trim();
+
+    if (/^(stop|cancel|never ?mind|quiet|be quiet|shut up)$/.test(t)) return stopAll();
+    if (/^(help|what can i say|what can you do|commands|list commands|options)$/.test(t)) return vSpeak(sid, HELP);
+    if (/^(repeat|repeat that|say that again|again|pardon|come again)$/.test(t))
+      return vSpeak(sid, lastSpoken || "There is nothing to repeat yet.");
+
+    const set = matchSetField(t);
+    if (set) return setFieldByVoice(sid, set.key, set.amount);
+
+    if (/^((go|take me|back)( to)? )?(the )?(home|home screen|main screen)( page)?$/.test(t)) {
+      show("home"); return vSpeak(sid, "Home.");
+    }
+    if (/^((go|take me)( to)? |open )?(the )?(coach|chat)( screen| page)?$/.test(t)) {
+      show("coach"); return vSpeak(sid, "Coach. Press Talk and ask me anything about your money.");
+    }
+    if (/^((go|take me)( to)? |open )?(the )?settings$/.test(t)) {
+      show("settings"); return vSpeak(sid, "Settings.");
+    }
+    if (/^((set ?up|update|change|enter|add|edit)( my)? (money|numbers|details|finances|budget|answers)|my money|my numbers|start)$/.test(t))
+      return voiceSetup(sid);
+    if (/^((give me |read |tell me )?(my )?(personal )?plan|what should i do|make me a plan)$/.test(t))
+      return askByVoice(sid, TOPICS.plan);
+    if (/^((read|tell me|whats|what is|check|give me) )?((my|the) )?(balance|summary|overview|forecast|money situation|health check|score)$/.test(t) ||
+        /^how am i doing/.test(t) ||
+        /^how much (money )?(do i have|have i got|is left|have i got left|do i have left)/.test(t) ||
+        /^(read|tell me) (my )?(money|numbers)$/.test(t))
+      return readSummary(sid);
+    if (/^(hide|private|privacy)( my)?( amounts| numbers| money| balance| everything)?$/.test(t)) {
+      setSetting("hide", true); return vSpeak(sid, "Amounts hidden.");
+    }
+    if (/^(show|unhide|reveal)( my)? (amounts|numbers|money|balance)$/.test(t)) {
+      setSetting("hide", false); return vSpeak(sid, "Amounts shown.");
+    }
+    if (/^((make )?(the )?text (bigger|larger)|(bigger|larger) text|zoom in)$/.test(t)) {
+      setSetting("bigText", true); return vSpeak(sid, "Larger text is on.");
+    }
+    if (/^((make )?(the )?text (smaller|normal)|(smaller|normal) text|zoom out)$/.test(t)) {
+      setSetting("bigText", false); return vSpeak(sid, "Normal text size.");
+    }
+    if (/^(clear|delete|remove|forget)( all)?( of)?( my)? (numbers|data|details|money|answers)$/.test(t)) {
+      const ok = await confirmYesNo(sid, "Do you want to clear all your answers? Say yes or no.");
+      if (ok) { clearProfile(); return vSpeak(sid, "Your answers have been cleared."); }
+      return vSpeak(sid, "Okay, nothing was cleared.");
+    }
+
+    return askByVoice(sid, said);
+  }
+
+  // "my rent is 650", "set bills to 200", "I earn two thousand", "I have 300 in savings"
+  const FIELD_OF = { income: "income", salary: "income", wages: "income", earnings: "income",
+    rent: "housing", mortgage: "housing", housing: "housing",
+    bill: "bills", bills: "bills", food: "food_travel", travel: "food_travel", "food and travel": "food_travel",
+    other: "other", "other spending": "other", "debt repayments": "debt_repayments", "debt payments": "debt_repayments",
+    debt: "debt_total", "total debt": "debt_total", savings: "savings", saving: "savings",
+    goal: "goal_amount", "savings goal": "goal_amount", target: "goal_amount" };
+  function matchSetField(t) {
+    let m = t.match(/^(?:(?:set|change|update|make|put)\s+)?(?:my\s+)?(?:monthly\s+)?(income|salary|wages|earnings|rent|mortgage|housing|bills?|food and travel|food|travel|other spending|other|debt repayments|debt payments|total debt|debt|savings goal|savings|saving|goal|target)\s+(?:is|are|to|should be|at|now|of)?\s*(.+)$/);
+    if (m) { const n = parseSpokenNumber(m[2]); if (n != null) return { key: FIELD_OF[m[1]], amount: n }; }
+    m = t.match(/^i (?:earn|get paid|get|make|receive|take home)\s+(.+)$/);
+    if (m) { const n = parseSpokenNumber(m[1]); if (n != null) return { key: "income", amount: n }; }
+    m = t.match(/^i(?: have|ve|ve got| have got)\s+(.+?)\s+(?:in savings|saved)$/) || t.match(/^i(?: have|ve)? saved\s+(.+)$/);
+    if (m) { const n = parseSpokenNumber(m[1]); if (n != null) return { key: "savings", amount: n }; }
+    m = t.match(/^i owe\s+(.+)$/);
+    if (m) { const n = parseSpokenNumber(m[1]); if (n != null) return { key: "debt_total", amount: n }; }
+    return null;
+  }
+
+  async function setFieldByVoice(sid, key, amount) {
+    if (!state.profile) {
+      await vSpeak(sid, "Let's go through the setup first, so the forecast is right.");
+      return voiceSetup(sid);
+    }
+    const ok = await confirmYesNo(sid, `Change ${LABELS[key].toLowerCase()} to ${gbp(amount)}? Say yes or no.`);
+    if (!ok) return vSpeak(sid, "Okay, I have not changed anything.");
+    await saveProfile({ ...state.profile, [key]: amount });
+    if (current === "money") openMoney();
+    toast(`${LABELS[key]} updated`);
+    await vSpeak(sid, `Done. ${LABELS[key]} is now ${gbp(amount)}. Your money health score is ${state.score} out of 10.`);
+  }
+
+  async function readSummary(sid) {
+    if (!state.forecast) return vSpeak(sid, "We have not gone through your money yet. Say: set up my money.");
+    if (state.hide) return vSpeak(sid, "Amounts are hidden. Say: show amounts, and then ask again.");
+    if (!(await ensurePrivate(sid))) return;
+    if (current !== "home") show("home", { focus: false });
+    await vSpeak(sid, summaryText());
+  }
+
+  // ---- Ask one setup question by voice. Figures and names are read back and checked.
+  async function askStepByVoice(sid, s) {
+    let prompt = s.voice || s.q;
+    if (s.type === "yesno") prompt += " Say yes or no.";
+    for (let tries = 0; tries < 3; tries++) {
+      await vSpeak(sid, prompt);
+      const said = await hear(sid);
+      check(sid);
+      if (said === null) {
+        if (lastHearProblem === "silent-mic") { await vSpeak(sid, notHeardMessage()); throw CANCEL; }
+        prompt = "Sorry, I did not hear you. " + (s.voice || s.q);
+        continue;
+      }
+      if (/^(stop|cancel)$/i.test(said.trim())) { stopAll(); throw CANCEL; }
+      const skipWords = /\b(skip|none|nothing|no|zero|nil|not really|no deadline|don't know)\b/i;
+
+      if (s.type === "yesno") {
+        const yn = parseYesNo(said);
+        if (yn === null) { prompt = "Sorry, please say yes or no. " + s.q; continue; }
+        tick(yn ? "yes" : "no");
+        return yn;
+      }
+      if (s.type === "choice") {
+        const o = matchChoice(s, said);
+        if (!o) { prompt = "Sorry, I did not catch that. " + (s.voice || s.q); continue; }
+        tick(o.value);
+        await vSpeak(sid, `Okay: ${o.label}.`);
+        return o.value;
+      }
+      if (s.type === "text") {
+        if (skipWords.test(said) && said.trim().split(/\s+/).length <= 3) return "";
+        const t = cleanSpokenText(s, said);
+        $("answer").value = t;
+        const ok = await confirmYesNo(sid, s.key === "name" ? `Nice to meet you, ${t}. Did I get your name right?` : `I heard: ${t}. Is that right?`);
+        if (ok) return t;
+        prompt = "Sorry about that. " + s.q;
+        continue;
+      }
+      // money and number
+      let n = parseSpokenNumber(said);
+      if (s.type === "number" && n != null && /\byears?\b/i.test(said)) n = n * 12;
+      if (s.type === "number" && n == null && /\b(a year)\b/i.test(said)) n = 12;
+      if (n == null && skipWords.test(said)) n = 0;
+      if (n == null) { prompt = s.type === "money" ? "Sorry, I did not catch an amount. Please say a number, like two hundred pounds." : "Sorry, please say a number of months, like six."; continue; }
+      if (s.type === "number") n = Math.round(n);
+      $("answer").value = n;
+      const readBack = n === 0 ? "I heard none. Is that right?" : s.type === "money" ? `I heard ${gbp(n)}. Is that right?` : `I heard ${n} months. Is that right?`;
+      const ok = await confirmYesNo(sid, readBack);
+      if (ok) return n;
+      $("answer").value = "";
+      prompt = "Okay, let's try again. " + s.q;
+    }
+    await vSpeak(sid, "Let's stop voice for now. You can type your answer in the box instead.");
+    ($("answer") || $("step-q")).focus();
+    throw CANCEL;
+  }
+
+  // Show a spoken choice on screen too.
+  function tick(value) {
+    const r = document.querySelector(`#step-input input[name="choice"][value="${CSS.escape(value)}"]`);
+    if (r) r.checked = true;
+  }
+
+  // ---- Full setup by voice: one question at a time, each answer checked.
+  async function voiceSetup(sid) {
+    draft = { ...(state.profile || {}) };
+    step = 0;
+    show("money", { focus: false });
+    $("review").hidden = true;
+    $("stepper").hidden = false;
+    renderStep(1);
+    await vSpeak(sid, `Hello, I'm ${state.appName}. Let's get to know your money. I will ask a few short questions, ` +
+                      "one at a time, and check your answers. Say skip if one does not apply. Press Stop at any time.");
+    for (step = 0; step < STEPS.length; step = nextIndex(step, 1)) {
+      renderStep(step === 0 ? 0 : 1);
+      draft[STEPS[step].key] = await askStepByVoice(sid, STEPS[step]);
+    }
+    step = STEPS.length - 1;
+    showReview(true);
+    const ok = await confirmYesNo(sid, "Thank you. That's everything. Shall I save your answers? Say yes or no.");
+    if (!ok) return vSpeak(sid, "Okay, I have not saved them. You can change any answer on the screen.");
+    await saveProfile(draft);
+    state.privateOk = true;   // they just spoke their numbers out loud, so they chose to
+    show("home", { focus: false });
+    const name = state.profile.name ? `, ${state.profile.name}` : "";
+    const wantsPlan = await confirmYesNo(sid,
+      `Saved. Thanks${name}. Your money health score is ${state.score} out of 10. Would you like your personal plan now? Say yes or no.`);
+    if (wantsPlan) return askByVoice(sid, TOPICS.plan);
+    await vSpeak(sid, "Okay. Say: read my balance to hear your summary, or ask me any question.");
+  }
+
+  // "Answer by voice" button on the My money screen: voice for just this question.
+  $("say").addEventListener("click", () => runVoice(async (sid) => {
+    const s = STEPS[step];
+    const v = await askStepByVoice(sid, s);
+    draft[s.key] = v;
+    if ($("answer")) $("answer").value = v;
+    goNext();
+  }));
+
+  // ---- Questions for the AI coach by voice. The answer is always read out (after the privacy check).
+  async function askByVoice(sid, question) {
+    if (current !== "coach") show("coach", { focus: false });
+    voiceUI("thinking", question);
+    const result = await ask(question, { quiet: true });
+    check(sid);
+    if (result.error) return vSpeak(sid, result.error);
+    if (state.profile && !(await ensurePrivate(sid))) return;
+    await vSpeak(sid, result.reply);
+  }
+  $("ask-mic").addEventListener("click", () => runVoice(async (sid) => {
+    const said = await hear(sid);
+    check(sid);
+    if (said === null) return vSpeak(sid, notHeardMessage());
+    await askByVoice(sid, said);
+  }));
 
   // ---------- Coach chat ----------
   let greeted = false;
   function greetOnce() {
     if (greeted) return;
     greeted = true;
-    bubble("coach", `Hello, I'm ${state.appName}. Ask me anything about your money, or pick a topic below.`);
+    const name = state.profile && state.profile.name ? `, ${state.profile.name}` : "";
+    bubble("coach", `Hello${name}, I'm ${state.appName}. Ask me anything about money, or pick a topic below.`);
   }
   function bubble(who, text, { read = false, tone = "", action = null } = {}) {
     const div = document.createElement("div");
@@ -787,24 +1559,26 @@
     c.scrollTo({ top: c.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" });
   }
   function openTopic(key) {
-    if (!state.numbers) {
+    if (!state.profile) {
       show("money");
-      toast("First, tell me your numbers. Then I can help.");
+      toast("First, a few questions about your money. Then I can help.");
       return;
     }
     if (current !== "coach") show("coach", { focus: false });
     ask(TOPICS[key]);
   }
+
+  // Sends a question to the coach. Returns { reply } or { error }.
+  // Works without a profile too (general questions); the last few turns are sent
+  // so follow-ups like "what about 45 pounds?" make sense.
   let busy = false;
-  async function ask(question) {
+  let history = [];
+  async function ask(question, { quiet = false } = {}) {
     question = question.trim();
-    if (!question || busy) return;
-    if (!state.numbers) {
-      bubble("coach", "I need your numbers first so my help fits you.", { action: { go: "money", label: "Add my numbers" } });
-      return;
-    }
+    if (!question) return { error: "I did not get a question." };
+    if (busy) return { error: "Please wait for the last answer first." };
     busy = true;
-    stopSpeaking();
+    if (!quiet) stopSpeaking();
     $("chips").hidden = true;
     bubble("user", question);
     const typing = document.createElement("div");
@@ -813,16 +1587,20 @@
     typing.innerHTML = "<span></span><span></span><span></span>";
     $("log").append(typing);
     scrollDown();
-    say("The coach is thinking.");
+    if (!quiet) announce("The coach is thinking.");
     $("send").disabled = true;
     try {
-      const data = await post("/api/coach", { ...state.numbers, language: state.lang, question });
+      const data = await post("/api/coach", {
+        profile: state.profile, language: state.lang, question, history: history.slice(-8) });
       typing.remove();
+      history.push({ role: "user", text: question }, { role: "coach", text: data.reply });
       bubble("coach", data.reply, { read: true });
-      if (state.autoRead) speak(data.reply);
+      if (!quiet && state.autoRead) speak(data.reply);
+      return { reply: data.reply };
     } catch (err) {
       typing.remove();
       bubble("coach", err.message, { tone: "oops" });
+      return { error: err.message };
     } finally {
       busy = false;
       $("send").disabled = false;
@@ -834,7 +1612,6 @@
     $("ask").value = "";
     ask(q);
   });
-  $("ask-mic").addEventListener("click", () => listen($("ask-mic"), (text) => { $("ask").value = text; ask(text); }));
 
   // ---------- Settings ----------
   function setSetting(key, value) {
@@ -854,41 +1631,65 @@
     b.addEventListener("click", () => setSetting(b.dataset.setting, !state[b.dataset.setting]));
   }
   $("language").addEventListener("change", (e) => { state.lang = e.target.value; savePref("lang", state.lang); applySettings(); });
+  $("voice").addEventListener("change", (e) => {
+    state.voice = e.target.value;
+    savePref("voice", state.voice);
+    naturalFailures = 0;
+    speak(`This is the voice you chose${state.profile && state.profile.name ? ", " + state.profile.name : ""}.`);
+  });
 
+  function clearProfile() {
+    state.profile = null;
+    state.forecast = null;
+    state.checks = [];
+    state.score = null;
+    state.privateOk = false;
+    history = [];
+    audioCache.clear();
+    $("log").innerHTML = "";
+    $("chips").hidden = false;
+    greeted = false;
+    if (current === "home") renderHome();
+    toast("Your answers have been cleared.");
+  }
   let clearArmed = false;
   $("clear").addEventListener("click", () => {
     const b = $("clear");
     if (!clearArmed) {
       clearArmed = true;
       b.textContent = "Press again to clear";
-      say("Press again to clear your numbers.");
-      setTimeout(() => { clearArmed = false; b.textContent = "Clear my numbers"; }, 5000);
+      announce("Press again to clear your answers.");
+      setTimeout(() => { clearArmed = false; b.textContent = "Clear my answers"; }, 5000);
       return;
     }
     clearArmed = false;
-    b.textContent = "Clear my numbers";
-    state.numbers = null;
-    state.forecast = null;
-    $("log").innerHTML = "";
-    $("chips").hidden = false;
-    greeted = false;
-    toast("Your numbers have been cleared.");
+    b.textContent = "Clear my answers";
+    clearProfile();
   });
 
   // ---------- Start up ----------
   fetch("/api/config")
     .then((r) => r.json())
     .then((cfg) => {
+      state.config = cfg;
       state.appName = cfg.appName;
+      state.naturalVoice = cfg.naturalVoice;
+      buildSteps(cfg);
       for (const el of document.querySelectorAll(".app-name")) el.textContent = cfg.appName;
       const sel = $("language");
       for (const [code, label] of Object.entries(cfg.languages)) sel.add(new Option(label, code));
       sel.value = cfg.languages[state.lang] ? state.lang : "en-GB";
       state.lang = sel.value;
+      const vs = $("voice");
+      if (cfg.naturalVoice) for (const [id, label] of Object.entries(cfg.voices)) vs.add(new Option(label, id));
+      vs.add(new Option("Browser voice (basic, works offline)", "browser"));
+      if (![...vs.options].some((o) => o.value === state.voice)) state.voice = vs.options[0].value;
+      vs.value = state.voice;
       show(current, { focus: false });
     })
     .catch(() => toast("Could not reach the server. Is it running?"));
 
+  if ("speechSynthesis" in window) speechSynthesis.getVoices();  // start loading voices early
   applySettings();
   renderHome();
 </script>
