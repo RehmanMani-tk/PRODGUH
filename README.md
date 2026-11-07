@@ -149,7 +149,7 @@ The app is voice-first: it talks first and keeps listening by itself.
 - After two quiet spells it says "I'll wait quietly" and waits, without beeps, for **"hey coach"**.
   "Go to sleep" does the same straight away.
 - "Goodbye" (or Escape) stops listening; any key starts it again.
-- Any key while it is talking interrupts it.
+- Pressing keys never cuts it off while it is talking. Only Escape stops it.
 - While waiting, room noise is not sent anywhere: a recording only goes to the server if
   someone actually spoke and the browser could not make out the words.
 - It stops listening when the window is in the background and carries on when it comes back.

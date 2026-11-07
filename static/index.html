@@ -374,6 +374,10 @@
     .scan-ring.found { box-shadow: 0 0 80px rgba(61, 220, 151, 0.6); }
     @keyframes spin { to { transform: rotate(1turn); } }
     @keyframes sweep { to { top: 86%; } }
+    .scan-count { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1;
+                  font-size: 7rem; font-weight: 800; color: #fff; text-shadow: 0 0 24px #3ddc97, 0 2px 10px #000;
+                  animation: countPop 0.9s ease-out; }
+    @keyframes countPop { from { transform: scale(1.6); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1); } }
     .scan-status { font-size: 1.25rem; font-weight: 700; margin: 0; min-height: 1.8rem; }
     .scan-note { margin: 0; color: #b9d8cb; font-size: 0.9rem; max-width: 20rem; }
     .scan-unlock { min-width: 12rem; min-height: 3.75rem; font-size: 1.2rem; background: #3ddc97; color: #00140b; }
@@ -536,7 +540,7 @@
       <div class="group voice-help">
         <p><strong>Voice commands</strong></p>
         <p>The app listens all the time, so just talk. After a quiet spell it waits for “hey coach”.
-          Any key interrupts it while it is speaking. Escape, or saying “goodbye”, stops listening;
+          Pressing keys never cuts it off while it is speaking. Escape, or saying “goodbye”, stops it;
           any key starts it again.</p>
         <ul>
           <li>“Go to sleep” and “Hey coach”</li>
@@ -596,6 +600,7 @@
     <div class="scan-ring" id="scan-ring" aria-hidden="true">
       <video id="scan-video" muted playsinline></video>
       <svg viewBox="0 0 24 24" class="scan-placeholder"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span class="scan-count" id="scan-count" hidden></span>
     </div>
     <p class="scan-status" id="scan-status" role="status" aria-live="polite">Starting the camera…</p>
     <p class="scan-note">The camera picture stays on this computer. Nothing is saved or sent.</p>
@@ -1028,26 +1033,50 @@
   let currentAudio = null;
   let finishCurrent = null;
   let naturalFailures = 0;
+
+  // Amounts are spoken as words ("one thousand, four hundred and fifty pounds") so the
+  // voice says them at a normal pace instead of rattling off "£1,450" as fast digits.
+  const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  const TENS_WORDS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  function numberWords(n) {
+    if (n < 20) return ONES[n];
+    if (n < 100) return TENS_WORDS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : "");
+    if (n < 1000) return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " and " + numberWords(n % 100) : "");
+    for (const [size, name] of [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"]]) {
+      if (n >= size) {
+        const rest = n % size;
+        return numberWords(Math.floor(n / size)) + " " + name +
+          (rest ? (rest < 100 ? " and " : ", ") + numberWords(rest) : "");
+      }
+    }
+  }
+  function poundsWords(amount) {
+    const whole = Math.floor(amount), pence = Math.round((amount - whole) * 100);
+    let s = `${numberWords(whole)} pound${whole === 1 ? "" : "s"}`;
+    if (pence) s += ` and ${numberWords(pence)} pence`;
+    return s;
+  }
+  function speakable(text) {
+    return text
+      .replace(/£\s?(\d[\d,]*(?:\.\d{1,2})?)/g, (_, n) => poundsWords(parseFloat(n.replace(/,/g, ""))))
+      .replace(/(\d[\d,]*(?:\.\d+)?)\s?%/g, (_, n) => `${n.replace(/,/g, "")} percent`)
+      .replace(/\b(\d{1,3}(?:,\d{3})+|\d{4,})\b/g, (m) => numberWords(parseInt(m.replace(/,/g, ""), 10)));
+  }
+
   function speak(text) {
     stopSpeaking();
     return new Promise(async (resolve) => {
       if (!text) return resolve();
       lastSpoken = text;
+      text = speakable(text);
       const turn = ++speakTurn;
       let done = false;
       const finish = () => { if (!done) { done = true; if (finishCurrent === finish) finishCurrent = null; resolve(); } };
       finishCurrent = finish;
       if (state.naturalVoice && state.voice !== "browser" && naturalFailures < 3) {
         try {
-          const key = state.voice + "|" + text;
-          let url = audioCache.get(key);
-          if (!url) {
-            const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" },
-                                                     body: JSON.stringify({ text, voice: state.voice }) });
-            if (!res.ok) throw new Error("natural voice failed");
-            url = URL.createObjectURL(await res.blob());
-            if (text.length < 160) audioCache.set(key, url);
-          }
+          let url = await naturalAudioUrl(text);
           if (turn !== speakTurn) return finish();      // stopped while it was loading
           const audio = new Audio(url);
           currentAudio = audio;
@@ -1064,6 +1093,24 @@
       }
       browserSpeak(text, finish);
     });
+  }
+  // Fetch (or reuse) the ElevenLabs audio for some words. Short phrases are kept for reuse.
+  async function naturalAudioUrl(text) {
+    const key = state.voice + "|" + text;
+    let url = audioCache.get(key);
+    if (!url) {
+      const res = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" },
+                                               body: JSON.stringify({ text, voice: state.voice }) });
+      if (!res.ok) throw new Error("natural voice failed");
+      url = URL.createObjectURL(await res.blob());
+      if (text.length < 160) audioCache.set(key, url);
+    }
+    return url;
+  }
+  // Load short phrases ahead of time so they play without a pause (used for the countdown).
+  function prefetchSpeech(texts) {
+    if (!state.naturalVoice || state.voice === "browser") return;
+    for (const t of texts) naturalAudioUrl(speakable(t)).catch(() => {});
   }
   function browserSpeak(text, finish) {
     if (!("speechSynthesis" in window)) return finish();
@@ -1597,7 +1644,9 @@
   }
 
   // Returns "face" (a face was seen), or a reason it could not: "no-camera", "no-detector", "timeout".
-  async function faceScan(sid, { seconds = 20 } = {}) {
+  // waitFor: a promise; the camera starts straight away, but looking for a face only starts
+  // when it resolves (after the "3, 2, 1" countdown).
+  async function faceScan(sid, { seconds = 20, waitFor = null } = {}) {
     const video = $("scan-video"), ring = $("scan-ring"), status = $("scan-status");
     ring.classList.remove("live", "found");
     status.textContent = "Starting the camera…";
@@ -1617,6 +1666,8 @@
       let detect;
       try { detect = await getFaceDetector(); }
       catch (e) { logVoice({ faceScan: "detector failed", error: String(e).slice(0, 200) }); status.textContent = "The face check could not start."; return "no-detector"; }
+      if (waitFor) { status.textContent = "Get ready…"; await waitFor; }
+      if (sid !== undefined && sid !== sessionId) return "cancelled";
       status.textContent = "Looking for your face…";
       const end = performance.now() + seconds * 1000;
       let seenFor = 0;
@@ -1639,6 +1690,27 @@
       video.srcObject = null;
     }
   }
+  // "Please face towards the camera in three, two, one", with big numbers on screen,
+  // about one second apart.
+  async function countdown(sid) {
+    const big = $("scan-count"), status = $("scan-status");
+    status.textContent = "Please face towards the camera";
+    await vSpeak(sid, "Please face towards the camera in");
+    for (const [n, word] of [[3, "Three."], [2, "Two."], [1, "One."]]) {
+      big.hidden = true;
+      void big.offsetWidth;                // restart the pop animation
+      big.textContent = n;
+      big.hidden = false;
+      status.textContent = `Face the camera in ${n}…`;
+      const started = performance.now();
+      await vSpeak(sid, word);
+      const wait = 1000 - (performance.now() - started);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      check(sid);
+    }
+    big.hidden = true;
+  }
+
   let unlockPressed = false;
   function pressUnlock() {
     unlockPressed = true;
@@ -1657,8 +1729,14 @@
       document.title = `Face check – ${cap(state.appName)}`;
       $("scan-h").focus({ preventScroll: true });
       const greeting = reason ? reason + " " : `Welcome. I'm ${state.appName}, your money coach. `;
-      const scanning = faceScan(sid);          // the camera starts while the coach is talking
-      await vSpeak(sid, greeting + "Look at your camera while I check your face. The picture stays on this computer.");
+      prefetchSpeech(["Please face towards the camera in", "Three.", "Two.", "One."]);
+      // The camera starts while the coach is talking; the face check waits for the countdown.
+      let go;
+      const countdownDone = new Promise((r) => (go = r));
+      const scanning = faceScan(sid, { waitFor: countdownDone });
+      await vSpeak(sid, greeting + "I'll check your face with the camera. The picture stays on this computer.");
+      await countdown(sid);
+      go();
       voiceUI("thinking", "Checking your face…");
       const outcome = await scanning;
       check(sid);
@@ -1793,8 +1871,8 @@
   $("talk").addEventListener("click", () => (voiceBusy ? stopAll() : startConversation({ fromKey: true })));
   $("vp-stop").addEventListener("click", stopAll);
 
-  // Keyboard: any key starts the app (if sound was blocked) or starts listening again;
-  // any key while the app is talking interrupts it; Escape stops listening.
+  // Keyboard: any key starts the app (if sound was blocked) or starts listening again.
+  // Keys never cut the coach off while it is talking; only Escape stops it.
   const typingIn = (el) => el && (el.matches("input, select, textarea") || el.isContentEditable);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { stopAll(); return; }
@@ -1815,7 +1893,6 @@
       return;
     }
     if (typingIn(e.target) || (e.target.closest && e.target.closest("button, a, [role=switch], [role=radio]"))) return;
-    if (currentAudio || (window.speechSynthesis && speechSynthesis.speaking)) { e.preventDefault(); stopSpeaking(); return; }
     if (!voiceBusy && (e.key === " " || e.key === "Enter")) { e.preventDefault(); startConversation({ fromKey: true }); }
   });
   // A tap anywhere on the start screen starts the app.
