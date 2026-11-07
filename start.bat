@@ -38,7 +38,7 @@ rem Open the coach in its own window as soon as the server is ready. It greets y
 rem and starts listening by itself (see open-app.ps1).
 start "" /b powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0open-app.ps1"
 
-echo Starting the coach at http://127.0.0.1:5000
+echo Starting the coach at http://localhost:5000
 echo Close this window to stop it.
 ".venv\Scripts\python.exe" server.py
 

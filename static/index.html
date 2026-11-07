@@ -347,6 +347,47 @@
     .start-small { font-size: 1.15rem; }
     .start-screen:focus-visible { outline: 4px solid var(--on-accent); outline-offset: -12px; }
 
+    /* ---------- Face scan ---------- */
+    .scan { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 12;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem;
+            padding: 2rem 1.5rem; text-align: center; color: #fff;
+            background: radial-gradient(circle at 50% 38%, #0f4a37 0%, #04140e 55%, #010403 100%); }
+    .scan h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.02em; }
+    .scan-ring { position: relative; width: 15rem; height: 15rem; border-radius: 50%; flex: none;
+                 background: #06261b; box-shadow: 0 0 60px rgba(61, 220, 151, 0.25); }
+    .scan-ring video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+                       border-radius: 50%; transform: scaleX(-1); }   /* mirror, like a selfie */
+    .scan-placeholder { position: absolute; inset: 22%; width: 56%; height: 56%; stroke: #3ddc97; opacity: 0.5; }
+    .scan-ring.live .scan-placeholder { display: none; }
+    /* spinning arc around the camera picture */
+    .scan-ring::before { content: ""; position: absolute; inset: -12px; border-radius: 50%;
+      background: conic-gradient(#3ddc97 0 22%, transparent 22% 50%, #3ddc97 50% 72%, transparent 72%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      animation: spin 2.2s linear infinite; }
+    /* scan line sweeping over the face */
+    .scan-ring::after { content: ""; position: absolute; left: 10%; right: 10%; top: 12%; height: 3px; border-radius: 3px;
+      background: linear-gradient(90deg, transparent, #3ddc97, transparent); box-shadow: 0 0 14px #3ddc97;
+      animation: sweep 1.8s ease-in-out infinite alternate; }
+    .scan-ring.found::before { animation: none; background: #3ddc97; }
+    .scan-ring.found::after { display: none; }
+    .scan-ring.found { box-shadow: 0 0 80px rgba(61, 220, 151, 0.6); }
+    @keyframes spin { to { transform: rotate(1turn); } }
+    @keyframes sweep { to { top: 86%; } }
+    .scan-status { font-size: 1.25rem; font-weight: 700; margin: 0; min-height: 1.8rem; }
+    .scan-note { margin: 0; color: #b9d8cb; font-size: 0.9rem; max-width: 20rem; }
+    .scan-unlock { min-width: 12rem; min-height: 3.75rem; font-size: 1.2rem; background: #3ddc97; color: #00140b; }
+    .scan :focus-visible { outline-color: #ffd60a; }
+
+    .consent { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 11; overflow-y: auto;
+               padding: 2rem 1.5rem; background: var(--bg); }
+    .consent h1 { font-size: 1.75rem; margin: 0.5rem 0 1rem; }
+    .consent ul { padding-left: 1.25rem; }
+    .consent li { margin: 0.6rem 0; }
+    .consent .btn-row { margin-top: 1.5rem; }
+    .consent .btn-row .btn { flex: 1; }
+    .by { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+
     /* ---------- Toast ---------- */
     .toast {
       position: absolute; left: 50%; top: 1rem; transform: translate(-50%, -1rem);
@@ -542,17 +583,50 @@
 
   <!-- Only shown if the browser blocks sound until a key is pressed. Covers the whole screen,
        so any key or a tap anywhere starts the app; a screen reader announces it. -->
+  <!-- Also used as the lock screen while Windows Hello checks it's you. -->
   <button class="start-screen" id="start-screen" hidden>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-    <span class="start-big">Press any key, or tap anywhere, to start.</span>
-    <span class="start-small">Then just talk. Everything works by voice.</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true" id="gate-icon"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <span class="start-big" id="gate-big">Press any key, or tap anywhere, to start.</span>
+    <span class="start-small" id="gate-small">Then just talk. Everything works by voice.</span>
   </button>
+
+  <!-- Face scan when the app opens (demo: any face unlocks; the picture never leaves this computer). -->
+  <section class="scan" id="scan" aria-labelledby="scan-h" hidden>
+    <h1 id="scan-h" tabindex="-1">Face check</h1>
+    <div class="scan-ring" id="scan-ring" aria-hidden="true">
+      <video id="scan-video" muted playsinline></video>
+      <svg viewBox="0 0 24 24" class="scan-placeholder"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    </div>
+    <p class="scan-status" id="scan-status" role="status" aria-live="polite">Starting the camera…</p>
+    <p class="scan-note">The camera picture stays on this computer. Nothing is saved or sent.</p>
+    <button class="btn scan-unlock" id="scan-unlock" hidden>Unlock</button>
+  </section>
+
+  <!-- Privacy and consent: shown (and read aloud) before anything is sent anywhere. -->
+  <section class="consent" id="consent" role="dialog" aria-modal="true" aria-labelledby="consent-h" hidden>
+    <h1 id="consent-h" tabindex="-1">Your privacy</h1>
+    <p><strong>We never sell your data.</strong></p>
+    <ul>
+      <li>To answer you, your answers and questions are sent to Google's AI (Gemini and Gemma).</li>
+      <li>The words the app speaks are sent to ElevenLabs to make its voice.</li>
+      <li>While we are testing on Google's free service, Google may use what is sent to improve its services.</li>
+      <li>Your money answers are only kept while the app is open, and you can clear them at any time.</li>
+      <li>The camera face check happens only on this computer. The picture is never saved or sent.</li>
+      <li>This is guidance, not regulated financial advice.</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn ghost" id="consent-no">No thanks</button>
+      <button class="btn primary" id="consent-yes">I agree</button>
+    </div>
+  </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <p class="sr-only" id="status" aria-live="polite"></p>
 </div>
 
 <script>
+  // Passkeys (face unlock) need a real site name, so always use localhost, not 127.0.0.1.
+  if (location.hostname === "127.0.0.1") location.replace(location.href.replace("127.0.0.1", "localhost"));
   const $ = (id) => document.getElementById(id);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -580,6 +654,9 @@
     hide: loadPref("hide", false),
     bigText: loadPref("bigText", false),
     privateOk: false,   // asked once per session before reading money out loud
+    unlocked: false,    // Windows Hello has confirmed it's them
+    consented: false,   // agreed to how data is used
+    registered: false,  // face unlock has been set up on this computer
     animateNext: false,
   };
 
@@ -589,28 +666,20 @@
   let STEPS = [];
   function buildSteps(cfg) {
     const opts = (obj) => Object.entries(obj).map(([value, label]) => ({ value, label }));
+    // Just five short questions. After them, the person says in their own words what
+    // they need help with, and Gemma writes a personal plan.
     STEPS = [
-      { key: "name", type: "text", max: 40, q: "First, what should I call you?", hint: "Your first name is fine. You can leave this empty." },
+      { key: "name", type: "text", max: 40, q: "First, what should I call you?", hint: "Your first name is fine." },
       { key: "income", type: "money", required: true, q: "How much money comes in each month, after tax?", hint: "Wages, benefits, pension and any other income." },
-      { key: "income_varies", type: "yesno", q: "Does that amount change from month to month?", hint: "For example shift work, zero-hours or self-employed." },
-      { key: "housing", type: "money", q: "How much is your rent or mortgage each month?", hint: "Leave empty if you do not pay any." },
-      { key: "bills", type: "money", q: "How much are your other bills each month?", hint: "Energy, water, council tax, phone, internet and insurance." },
-      { key: "food_travel", type: "money", q: "About how much do you spend on food and travel each month?", hint: "A rough average is fine." },
-      { key: "other", type: "money", q: "About how much else do you spend each month?", hint: "Shopping, eating out, subscriptions and hobbies." },
-      { key: "debt_repayments", type: "money", q: "How much do you pay towards debts each month?", hint: "Loans, credit cards, buy now pay later or an overdraft. Leave empty if none." },
-      { key: "debt_total", type: "money", q: "About how much do you owe in total?", hint: "A rough figure is fine.", skip: (a) => !a.debt_repayments },
-      { key: "savings", type: "money", q: "How much do you have in savings now?", hint: "Leave empty if you have none." },
-      { key: "goal_name", type: "text", max: 60, q: "Are you saving for something? What is it?", hint: "For example a laptop, a holiday or a safety net. Leave empty if not." },
-      { key: "goal_amount", type: "money", q: "How much do you need for it?", skip: (a) => !a.goal_name },
-      { key: "goal_months", type: "number", q: "In how many months would you like it?", hint: "Leave empty if there is no deadline.", skip: (a) => !a.goal_name },
-      { key: "focus", type: "choice", options: opts(cfg.focusOptions), q: "What would you like help with most?",
-        voice: "What would you like help with most? You can say: my budget, saving for a goal, a surprise bill, instalments or credit, or debt." },
-      { key: "budget_style", type: "choice", options: opts(cfg.budgetStyles), q: "How would you like to manage your budget?",
-        voice: "How would you like to manage your budget? You can say: the fifty thirty twenty rule, separate pots, or keep it simple." },
+      { key: "housing", type: "money", q: "How much is your rent or mortgage each month?", hint: "Leave empty, or say none, if you do not pay any." },
+      { key: "bills", type: "money", q: "About how much else do you spend in a typical month?", hint: "Bills, food, travel and shopping, all together. A rough guess is fine." },
+      { key: "savings", type: "money", q: "And how much do you have in savings now?", hint: "Leave empty, or say none, if you have no savings." },
     ];
   }
+  const HELP_QUESTION = "Now, what do you need help with? For example: making a budget, saving for something, " +
+    "a bill that is coming up, or paying off debt. Just tell me in your own words.";
   const LABELS = { name: "Name", income: "Money in", income_varies: "Income changes", housing: "Rent or mortgage",
-    bills: "Other bills", food_travel: "Food and travel", other: "Other spending", debt_repayments: "Debt repayments",
+    bills: "Everything else you spend", food_travel: "Food and travel", other: "Other spending", debt_repayments: "Debt repayments",
     debt_total: "Total owed", savings: "Savings", goal_name: "Saving for", goal_amount: "Goal amount",
     goal_months: "Goal deadline", focus: "Help with", budget_style: "Budget style" };
   // Words people might say for each choice
@@ -663,6 +732,10 @@
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
                                    body: JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && data.locked) {     // the server locked the app (for example after 10 idle minutes)
+      lockApp("For your safety, the app has locked. Say unlock, or press any key, to open it with your face.");
+      throw new Error("The app is locked.");
+    }
     if (!res.ok || data.error) throw new Error(data.error || "Something went wrong. Please try again.");
     return data;
   }
@@ -726,7 +799,7 @@
       hero.innerHTML = `
         <p class="hero-label">Welcome</p>
         <p class="hero-title">Let's get to know your money</p>
-        <p class="hero-sub">A few short questions, about two minutes. You can type or speak. Say “set up my money”, or press Start.</p>
+        <p class="hero-sub">Five quick questions, then tell me what you need help with and I'll make you a personal plan.</p>
         <button class="btn" data-go="money">Start</button>`;
       return;
     }
@@ -927,8 +1000,10 @@
     btn.disabled = true;
     try {
       await saveProfile(draft);
-      show("home");
       toast("Saved. Your answers are kept only while the app is open.");
+      // Next: "what do you need help with?", answered by a personal plan from Gemma.
+      show("coach");
+      askWhatHelp();
     } catch (err) { toast(err.message); }
     finally { btn.disabled = false; }
   });
@@ -1013,7 +1088,7 @@
   function beep(kind) {
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const notes = kind === "start" ? [660, 880] : [880, 560];
+      const notes = kind === "start" ? [660, 880] : kind === "tick" ? [520] : [880, 560];
       let t = audioCtx.currentTime;
       for (const freq of notes) {
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
@@ -1398,25 +1473,277 @@
   let convo = { on: false, quiet: false, silences: 0 };
   let appStarted = false;   // has the app started talking yet (needs one key press if sound is blocked)
 
+  // The whole journey: unlock with Windows Hello -> privacy consent (first time) ->
+  // five questions (if not done) -> "what do you need help with?" -> Gemma's plan -> conversation.
   function startConversation({ greet = false, fromKey = false } = {}) {
+    if (authBusy) return;
     appStarted = true;
-    $("start-screen").hidden = true;
-    document.title = `${$("view-" + current).dataset.title} – ${cap(state.appName)}`;
     runVoice(async (sid) => {
+      const firstGreeting = !state.unlocked || greet;
+      if (!state.unlocked) await unlockFlow(sid);
+      hideGate();
+      if (!state.consented) await consentFlow(sid);
       convo = { on: true, quiet: false, silences: 0 };
-      if (greet) await vSpeak(sid, greeting());
-      else if (fromKey) await vSpeak(sid, "I'm listening.");
+      if (!state.profile) {
+        await vSpeak(sid, `${firstGreeting ? `I'm ${state.appName}, your money coach. Everything here works by voice, and I'm always listening. ` : ""}` +
+                          "Let's start with five quick questions about your money.");
+        await voiceSetup(sid, null, { intro: false });
+      } else if (firstGreeting) {
+        await vSpeak(sid, `Hello${state.profile.name ? " " + state.profile.name : ""}. I'm listening. Ask me anything, or say help.`);
+      } else if (fromKey) {
+        await vSpeak(sid, "I'm listening.");
+      }
       // Started from the setup screen: carry on with the setup questions by voice.
-      if (current === "money" && $("review").hidden) await voiceSetup(sid, step);
+      if (current === "money" && $("review").hidden && state.profile == null) await voiceSetup(sid, step);
       await conversationLoop(sid);
     });
   }
-  function greeting() {
-    const name = state.profile && state.profile.name ? ` ${state.profile.name}` : "";
-    if (state.profile) return `Hello${name}. I'm listening. Ask me anything about your money, or say help.`;
-    return `Hello, I'm ${state.appName}, your money coach. Everything here works by voice, and I'm listening now. ` +
-      "To get started, say: set up my money. Or ask me any money question. Say help at any time to hear what you can say.";
+
+  // ---------- The lock screen ----------
+  let authBusy = false;
+  function showGate(big, small, locked = true) {
+    $("gate-big").textContent = big;
+    $("gate-small").textContent = small;
+    $("gate-icon").innerHTML = locked
+      ? '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+      : '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>';
+    $("start-screen").hidden = false;
+    document.title = `${big} – ${cap(state.appName)}`;
+    $("start-screen").focus({ preventScroll: true });
   }
+  function hideGate() {
+    $("start-screen").hidden = true;
+    document.title = `${$("view-" + current).dataset.title} – ${cap(state.appName)}`;
+  }
+
+  // ---------- Passkeys (Windows Hello) ----------
+  // Windows checks the face (or fingerprint or PIN) and only sends the app a signed "yes".
+  const b64u = {
+    enc(buf) { let s = ""; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b);
+               return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); },
+    dec(str) { str = str.replace(/-/g, "+").replace(/_/g, "/"); while (str.length % 4) str += "=";
+               return Uint8Array.from(atob(str), (c) => c.charCodeAt(0)).buffer; },
+  };
+  async function authPost(url, body) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify(body || {}) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || "That did not work."), { status: res.status });
+    return data;
+  }
+  async function passkeyRegister() {
+    const o = await authPost("/api/auth/register/options");
+    o.challenge = b64u.dec(o.challenge);
+    o.user.id = b64u.dec(o.user.id);
+    (o.excludeCredentials || []).forEach((c) => (c.id = b64u.dec(c.id)));
+    const cred = await navigator.credentials.create({ publicKey: o });
+    return authPost("/api/auth/register/verify", {
+      id: cred.id, rawId: b64u.enc(cred.rawId), type: cred.type,
+      response: { clientDataJSON: b64u.enc(cred.response.clientDataJSON),
+                  attestationObject: b64u.enc(cred.response.attestationObject),
+                  transports: cred.response.getTransports ? cred.response.getTransports() : [] },
+      clientExtensionResults: cred.getClientExtensionResults(),
+      authenticatorAttachment: cred.authenticatorAttachment,
+    });
+  }
+  async function passkeyUnlock() {
+    const o = await authPost("/api/auth/login/options");
+    o.challenge = b64u.dec(o.challenge);
+    (o.allowCredentials || []).forEach((c) => (c.id = b64u.dec(c.id)));
+    const a = await navigator.credentials.get({ publicKey: o });
+    return authPost("/api/auth/login/verify", {
+      id: a.id, rawId: b64u.enc(a.rawId), type: a.type,
+      response: { clientDataJSON: b64u.enc(a.response.clientDataJSON),
+                  authenticatorData: b64u.enc(a.response.authenticatorData),
+                  signature: b64u.enc(a.response.signature),
+                  userHandle: a.response.userHandle ? b64u.enc(a.response.userHandle) : null },
+      clientExtensionResults: a.getClientExtensionResults(),
+      authenticatorAttachment: a.authenticatorAttachment,
+    });
+  }
+  async function refreshAuthStatus() {
+    const st = await (await fetch("/api/auth/status")).json();
+    state.unlocked = st.unlocked;
+    state.consented = st.consented;
+    state.registered = st.registered;
+    return st;
+  }
+
+  // ---------- Face scan (DEMO) ----------
+  // The camera turns on and the app looks for a face; any face unlocks. This is face
+  // DETECTION only ("is there a face?"), not recognition ("whose face?"), so it is for the
+  // look and feel of the demo, not real security (the passkey code above is the secure
+  // option). It runs in the browser: the camera picture never leaves this computer and
+  // nothing is saved. If the camera or detector cannot be used, an Unlock button appears.
+  const MEDIAPIPE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+  let faceDetector = null;
+  async function getFaceDetector() {
+    if (faceDetector) return faceDetector;
+    if ("FaceDetector" in window) {           // built into some browsers
+      try {
+        const native = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+        faceDetector = async (video) => (await native.detect(video)).length > 0;
+        return faceDetector;
+      } catch {}
+    }
+    // Google's MediaPipe face detector, running in the page (WebAssembly).
+    const vision = await import(`${MEDIAPIPE}/vision_bundle.mjs`);
+    const files = await vision.FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`);
+    const mp = await vision.FaceDetector.createFromOptions(files, {
+      baseOptions: { modelAssetPath: FACE_MODEL }, runningMode: "VIDEO", minDetectionConfidence: 0.6 });
+    faceDetector = async (video) => mp.detectForVideo(video, performance.now()).detections.length > 0;
+    return faceDetector;
+  }
+
+  // Returns "face" (a face was seen), or a reason it could not: "no-camera", "no-detector", "timeout".
+  async function faceScan(sid, { seconds = 20 } = {}) {
+    const video = $("scan-video"), ring = $("scan-ring"), status = $("scan-status");
+    ring.classList.remove("live", "found");
+    status.textContent = "Starting the camera…";
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 640, height: 480 } });
+    } catch (e) {
+      logVoice({ faceScan: "camera failed", error: e.name });
+      status.textContent = "The camera could not be used.";
+      return "no-camera";
+    }
+    try {
+      video.srcObject = stream;
+      await video.play();
+      ring.classList.add("live");
+      status.textContent = "Loading the face check…";
+      let detect;
+      try { detect = await getFaceDetector(); }
+      catch (e) { logVoice({ faceScan: "detector failed", error: String(e).slice(0, 200) }); status.textContent = "The face check could not start."; return "no-detector"; }
+      status.textContent = "Looking for your face…";
+      const end = performance.now() + seconds * 1000;
+      let seenFor = 0;
+      while (performance.now() < end) {
+        if (sid !== undefined && sid !== sessionId) return "cancelled";
+        let found = false;
+        try { if (video.readyState >= 2) found = await detect(video); } catch {}
+        seenFor = found ? seenFor + 1 : 0;
+        if (seenFor >= 4) {                    // a face in several frames in a row, not a flicker
+          ring.classList.add("found");
+          status.textContent = "Face found";
+          return "face";
+        }
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      status.textContent = "I couldn't see a face.";
+      return "timeout";
+    } finally {
+      stream.getTracks().forEach((t) => t.stop());   // the camera light goes off straight away
+      video.srcObject = null;
+    }
+  }
+  let unlockPressed = false;
+  function pressUnlock() {
+    unlockPressed = true;
+    if (activeHear) activeHear.cancel();
+  }
+  $("scan-unlock").addEventListener("click", pressUnlock);
+
+  async function unlockFlow(sid, { reason = "" } = {}) {
+    authBusy = true;
+    try {
+      await refreshAuthStatus();
+      if (state.unlocked) return;
+      hideGate();
+      $("scan-unlock").hidden = true;
+      $("scan").hidden = false;
+      document.title = `Face check – ${cap(state.appName)}`;
+      $("scan-h").focus({ preventScroll: true });
+      const greeting = reason ? reason + " " : `Welcome. I'm ${state.appName}, your money coach. `;
+      const scanning = faceScan(sid);          // the camera starts while the coach is talking
+      await vSpeak(sid, greeting + "Look at your camera while I check your face. The picture stays on this computer.");
+      voiceUI("thinking", "Checking your face…");
+      const outcome = await scanning;
+      check(sid);
+      if (outcome !== "face") {
+        // Could not use the camera or see a face: the Unlock button (or any key, or voice) opens it.
+        $("scan-unlock").hidden = false;
+        $("scan-unlock").focus({ preventScroll: true });
+        unlockPressed = false;
+        await vSpeak(sid, outcome === "timeout"
+          ? "I couldn't see a face. Press any key, or say unlock, to continue."
+          : "The face check isn't available right now. Press any key, or say unlock, to continue.");
+        while (!unlockPressed) {
+          const said = await hear(sid, { quiet: true });
+          if (sid !== sessionId) throw CANCEL;
+          if (typeof said === "string" && /\b(unlock|continue|open|yes|okay|ok)\b/i.test(said)) break;
+        }
+      }
+      await authPost("/api/auth/face-unlock");
+      state.unlocked = true;
+      lastActive = Date.now();
+      await vSpeak(sid, outcome === "face" ? "Face found. Unlocked." : "Unlocked.");
+      $("scan").hidden = true;
+    } finally {
+      authBusy = false;
+    }
+  }
+
+  // ---------- Privacy consent (first time, before anything is sent) ----------
+  const CONSENT_SPOKEN = "Before we start, here is how your information is used. We never sell your data. " +
+    "To answer you, your answers and questions are sent to Google's AI, and the words I say are sent to ElevenLabs " +
+    "to make my voice. While we are testing on Google's free service, Google may use what is sent to improve its services. " +
+    "Your money answers are only kept while the app is open, and you can clear them at any time. " +
+    "The camera face check happens only on this computer; the picture is never saved or sent. Is that okay? Say yes to continue, or no.";
+  async function agreeToConsent() {
+    await post("/api/consent", {});
+    state.consented = true;
+    $("consent").hidden = true;
+  }
+  async function consentFlow(sid) {
+    $("consent").hidden = false;
+    $("consent-h").focus({ preventScroll: true });
+    let ok = await confirmYesNo(sid, CONSENT_SPOKEN);
+    while (!ok) {
+      await vSpeak(sid, "Okay. Nothing will be sent anywhere. Say yes when you are ready to continue, or goodbye to close.");
+      const said = await hear(sid);
+      check(sid);
+      if (said && /\b(goodbye|bye|close|exit)\b/i.test(said)) { await vSpeak(sid, "Goodbye."); throw CANCEL; }
+      ok = parseYesNo(said) === true || /\b(agree|continue)\b/i.test(said || "");
+    }
+    await agreeToConsent();
+    await vSpeak(sid, "Thank you.");
+  }
+  $("consent-yes").addEventListener("click", async () => { await agreeToConsent(); startConversation({ fromKey: true }); });
+  $("consent-no").addEventListener("click", () => {
+    stopAll();
+    speak("Okay. Nothing will be sent anywhere. Press I agree, or any key, when you are ready.");
+  });
+
+  // ---------- Locking ----------
+  // Locks after 10 minutes without use, on "lock the app", or when the server says so.
+  // Voice never unlocks: saying "unlock" only starts the face check.
+  let lastActive = Date.now();
+  function lockApp(reason) {
+    if (!state.unlocked && !$("start-screen").hidden) return;
+    state.unlocked = false;
+    fetch("/api/auth/lock", { method: "POST" }).catch(() => {});
+    stopAll();
+    showGate("Locked", "Say unlock, or press any key, to open it with your face.");
+    runVoice(async (sid) => {
+      await vSpeak(sid, reason || "The app is locked. Say unlock, or press any key, when you want to open it.");
+      while (true) {
+        const said = await hear(sid, { quiet: true });
+        check(sid);
+        if (said && /\b(unlock|open|hey coach|coach|start)\b/i.test(said)) break;
+      }
+      runVoiceLater(() => startConversation({ fromKey: true }));
+    });
+  }
+  const runVoiceLater = (fn) => setTimeout(fn, 0);
+  for (const ev of ["keydown", "pointerdown"]) document.addEventListener(ev, () => (lastActive = Date.now()), true);
+  setInterval(() => {
+    if (state.unlocked && Date.now() - lastActive > 10 * 60 * 1000) {
+      lockApp("For your safety, I've locked the app after ten minutes without use. Say unlock, or press any key, to open it again.");
+    }
+  }, 30000);
 
   async function conversationLoop(sid) {
     let quickFails = 0;
@@ -1455,6 +1782,7 @@
         if (!said) { beep("start"); await vSpeak(sid, "Yes? I'm listening."); convo.silences = 0; continue; }
       }
       convo.silences = 0;
+      lastActive = Date.now();
       const outcome = await handleCommand(sid, said);
       if (outcome === "sleep") convo.quiet = true;
       if (outcome === "end") { convo.on = false; return; }
@@ -1476,13 +1804,22 @@
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey || ["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-    if (!appStarted) { e.preventDefault(); startConversation({ greet: true }); return; }
+    if (!$("scan").hidden && !$("scan-unlock").hidden) {   // face check could not work: any key unlocks
+      e.preventDefault();
+      pressUnlock();
+      return;
+    }
+    if (!appStarted || !state.unlocked) {        // start screen or lock screen: any key starts the face check
+      e.preventDefault();
+      if (!authBusy) startConversation({ greet: true });
+      return;
+    }
     if (typingIn(e.target) || (e.target.closest && e.target.closest("button, a, [role=switch], [role=radio]"))) return;
     if (currentAudio || (window.speechSynthesis && speechSynthesis.speaking)) { e.preventDefault(); stopSpeaking(); return; }
     if (!voiceBusy && (e.key === " " || e.key === "Enter")) { e.preventDefault(); startConversation({ fromKey: true }); }
   });
   // A tap anywhere on the start screen starts the app.
-  $("start-screen").addEventListener("click", () => startConversation({ greet: true }));
+  $("start-screen").addEventListener("click", () => { if (!authBusy) startConversation({ greet: true }); });
 
   // Stop listening when the app is in the background; carry on when it comes back.
   let resumeOnReturn = false;
@@ -1531,8 +1868,10 @@
     }
     if (/^((set ?up|update|change|enter|add|edit)( my)? (money|numbers|details|finances|budget|answers)|my money|my numbers|start)$/.test(t))
       return voiceSetup(sid);
-    if (/^((give me |read |tell me )?(my )?(personal )?plan|what should i do|make me a plan)$/.test(t))
-      return askByVoice(sid, TOPICS.plan);
+    if (/^((give me |read |tell me )?(my )?(personal )?plan|what should i do|make me a plan|(a )?new plan)$/.test(t))
+      return planByVoice(sid, /new plan/.test(t) ? "" : (state.profile && state.profile.need) || "");
+    if (/^(i need help|help me|i need some help|can you help me)$/.test(t)) return planByVoice(sid, "");
+    if (/^(lock|lock the app|lock it|lock up|lock the screen)$/.test(t)) { lockApp(); return "end"; }
     if (/^((read|tell me|whats|what is|check|give me) )?((my|the) )?(balance|summary|overview|forecast|money situation|health check|score)$/.test(t) ||
         /^how am i doing/.test(t) ||
         /^how much (money )?(do i have|have i got|is left|have i got left|do i have left)/.test(t) ||
@@ -1552,8 +1891,12 @@
     }
     if (/^(clear|delete|remove|forget)( all)?( of)?( my)? (numbers|data|details|money|answers)$/.test(t)) {
       const ok = await confirmYesNo(sid, "Do you want to clear all your answers? Say yes or no.");
-      if (ok) { clearProfile(); return vSpeak(sid, "Your answers have been cleared."); }
-      return vSpeak(sid, "Okay, nothing was cleared.");
+      if (!ok) return vSpeak(sid, "Okay, nothing was cleared.");
+      // A sensitive action: a face check first.
+      await vSpeak(sid, "To be safe, I'll check your face first. Look at your camera.");
+      if (!(await recheckFace(sid))) return vSpeak(sid, "I couldn't see a face, so nothing was cleared.");
+      clearProfile();
+      return vSpeak(sid, "Your answers have been cleared.");
     }
 
     return askByVoice(sid, said);
@@ -1669,7 +2012,7 @@
 
   // ---- Full setup by voice: one question at a time, each answer checked.
   // from: carry on from this question (when voice starts on the setup screen); otherwise start fresh.
-  async function voiceSetup(sid, from = null) {
+  async function voiceSetup(sid, from = null, { intro = true } = {}) {
     if (from == null) {
       draft = { ...(state.profile || {}) };
       show("money", { focus: false });
@@ -1677,8 +2020,8 @@
       $("stepper").hidden = false;
       step = 0;
       renderStep(1);
-      await vSpeak(sid, "Let's get to know your money. I will ask a few short questions, one at a time, " +
-                        "and check your answers with you. Say skip if one does not apply, or stop to finish early.");
+      if (intro) await vSpeak(sid, "Let's get to know your money: five quick questions.");
+      await vSpeak(sid, "I'll check each answer with you. Say skip if one does not apply, or stop to finish early.");
     }
     try {
       for (step = from || 0; step < STEPS.length; step = nextIndex(step, 1)) {
@@ -1691,16 +2034,46 @@
     }
     step = STEPS.length - 1;
     showReview(true);
-    const ok = await confirmYesNo(sid, "Thank you. That's everything. Shall I save your answers? Say yes or no.");
-    if (!ok) return vSpeak(sid, "Okay, I have not saved them. You can change any answer on the screen.");
-    await saveProfile(draft);
-    state.privateOk = true;   // they just spoke their numbers out loud, so they chose to
+    await saveProfile(draft);       // every answer was already checked out loud
+    state.privateOk = true;         // they just spoke their numbers out loud, so they chose to
     show("home", { focus: false });
     const name = state.profile.name ? `, ${state.profile.name}` : "";
-    const wantsPlan = await confirmYesNo(sid,
-      `Saved. Thanks${name}. Your money health score is ${state.score} out of 10. Would you like your personal plan now? Say yes or no.`);
-    if (wantsPlan) return askByVoice(sid, TOPICS.plan);
-    await vSpeak(sid, "Okay. Say: read my balance to hear your summary, or ask me any question.");
+    await vSpeak(sid, `Thank you${name}. That's all five. Your money health score is ${state.score} out of 10.`);
+    await planByVoice(sid, "");
+  }
+
+  // ---- "What do you need help with?" then Gemma's personal plan, read aloud.
+  async function planByVoice(sid, need) {
+    if (!state.profile) {
+      await vSpeak(sid, "First, five quick questions, so the plan fits you.");
+      return voiceSetup(sid, null, { intro: false });
+    }
+    if (!need) {
+      await vSpeak(sid, HELP_QUESTION);
+      for (let tries = 0; tries < 2 && !need; tries++) {
+        need = await hear(sid);
+        check(sid);
+        if (!need) {
+          if (micBroken()) { await vSpeak(sid, notHeardMessage()); throw CANCEL; }
+          if (tries === 0) await vSpeak(sid, "Sorry, I didn't catch that. What do you need help with?");
+        }
+      }
+      if (!need) return vSpeak(sid, "No problem. Whenever you're ready, just say: I need help with, and tell me.");
+    }
+    if (current !== "coach") show("coach", { focus: false });
+    const pending = getPlan(need, { quiet: true });
+    await vSpeak(sid, "Thank you. I'm asking Gemma to put your personal plan together. " +
+                      "It usually takes about a minute, so I'll play a soft sound while I wait.");
+    voiceUI("thinking", "Gemma is writing your plan…");
+    const ticker = setInterval(() => beep("tick"), 5000);
+    let result;
+    try { result = await pending; } finally { clearInterval(ticker); }
+    check(sid);
+    if (result.error) return vSpeak(sid, result.error);
+    if (!(await ensurePrivate(sid))) return;
+    await vSpeak(sid, result.reply);
+    await vSpeak(sid, "That's your plan. Ask me anything about it, or say repeat to hear it again.");
+    lastSpoken = result.reply;   // so "repeat" repeats the plan, not this last sentence
   }
 
   // "Answer by voice" on the setup screen (for sighted helpers): carry on the setup by voice from here.
@@ -1726,13 +2099,19 @@
     const name = state.profile && state.profile.name ? `, ${state.profile.name}` : "";
     bubble("coach", `Hello${name}, I'm ${state.appName}. Ask me anything about money, or pick a topic below.`);
   }
-  function bubble(who, text, { read = false, tone = "", action = null } = {}) {
+  function bubble(who, text, { read = false, tone = "", action = null, by = "" } = {}) {
     const div = document.createElement("div");
     div.className = `bubble ${who} ${tone}`;
     div.innerHTML = `<span class="sr-only">${who === "user" ? "You said:" : "Coach:"} </span>`;
     const p = document.createElement("p");
     p.textContent = text;
     div.append(p);
+    if (by) {
+      const s = document.createElement("small");
+      s.className = "by";
+      s.textContent = by;
+      div.append(s);
+    }
     if (read) {
       const b = document.createElement("button");
       b.type = "button";
@@ -1760,11 +2139,58 @@
   function openTopic(key) {
     if (!state.profile) {
       show("money");
-      toast("First, a few questions about your money. Then I can help.");
+      toast("First, five quick questions about your money. Then I can help.");
       return;
     }
     if (current !== "coach") show("coach", { focus: false });
+    if (key === "plan") {
+      if (state.profile.need) return getPlan(state.profile.need);
+      askWhatHelp();
+      return;
+    }
     ask(TOPICS[key]);
+  }
+  // Typed version of "what do you need help with?": the next message goes to Gemma for a plan.
+  let nextIsPlan = false;
+  function askWhatHelp() {
+    bubble("coach", HELP_QUESTION);
+    nextIsPlan = true;
+    $("ask").placeholder = "What do you need help with?";
+    $("ask").focus();
+  }
+
+  // A personal plan from Gemma (about a minute). Returns { reply } or { error }.
+  async function getPlan(need, { quiet = false } = {}) {
+    need = need.trim();
+    if (!need || busy) return { error: busy ? "Please wait for the last answer first." : "Tell me what you need help with." };
+    busy = true;
+    state.profile.need = need;
+    $("chips").hidden = true;
+    bubble("user", `I need help with: ${need}`);
+    const typing = document.createElement("div");
+    typing.className = "bubble coach typing";
+    typing.setAttribute("aria-hidden", "true");
+    typing.innerHTML = "<span></span><span></span><span></span>";
+    $("log").append(typing);
+    scrollDown();
+    if (!quiet) { announce("Gemma is writing your plan. This takes about a minute."); toast("Gemma is writing your plan. This takes about a minute."); }
+    $("send").disabled = true;
+    try {
+      const data = await post("/api/plan", { profile: state.profile, need, language: state.lang });
+      typing.remove();
+      history.push({ role: "user", text: `I need help with: ${need}` }, { role: "coach", text: data.reply });
+      bubble("coach", data.reply, { read: true,
+        by: data.model.startsWith("gemma") ? "Personal plan written by Gemma" : "Written by Gemini, because Gemma was busy" });
+      if (!quiet && state.autoRead) speak(data.reply);
+      return { reply: data.reply };
+    } catch (err) {
+      typing.remove();
+      bubble("coach", err.message, { tone: "oops" });
+      return { error: err.message };
+    } finally {
+      busy = false;
+      $("send").disabled = false;
+    }
   }
 
   // Sends a question to the coach. Returns { reply } or { error }.
@@ -1809,7 +2235,11 @@
     e.preventDefault();
     const q = $("ask").value;
     $("ask").value = "";
-    ask(q);
+    if (nextIsPlan && q.trim()) {
+      nextIsPlan = false;
+      $("ask").placeholder = "Ask about your money";
+      getPlan(q);
+    } else ask(q);
   });
 
   // ---------- Settings ----------
@@ -1925,8 +2355,18 @@
     }
     clearArmed = false;
     b.textContent = "Clear my answers";
-    clearProfile();
+    // A sensitive action: a face check first.
+    recheckFace().then((ok) => (ok ? clearProfile() : toast("I couldn't see a face, so nothing was cleared.")));
   });
+  // A quick face check before a sensitive action (shows the scan screen for up to 12 seconds).
+  async function recheckFace(sid) {
+    $("scan-unlock").hidden = true;
+    $("scan").hidden = false;
+    const result = await faceScan(sid, { seconds: 12 });
+    await new Promise((r) => setTimeout(r, result === "face" ? 600 : 0));
+    $("scan").hidden = true;
+    return result === "face";
+  }
 
   // ---------- Start up ----------
   // If the browser lets the app play sound straight away (start.bat opens it that way),
@@ -1945,10 +2385,10 @@
     } catch { return false; }
   }
   async function boot() {
+    await refreshAuthStatus().catch(() => {});
     if (await soundAllowed()) { startConversation({ greet: true }); return; }
-    document.title = `Press any key to start – ${cap(state.appName)}`;
-    $("start-screen").hidden = false;
-    $("start-screen").focus({ preventScroll: true });
+    showGate("Press any key, or tap anywhere, to start.",
+             "Then look at your camera to unlock, and just talk. Everything works by voice.", false);
   }
   fetch("/api/config")
     .then((r) => r.json())

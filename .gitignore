@@ -12,3 +12,6 @@ __pycache__/
 
 # Microphone diagnostics (local only)
 voice-debug.log
+
+# Passkey public keys, consent record and session secret (this laptop only)
+data/

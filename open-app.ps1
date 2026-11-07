@@ -8,11 +8,11 @@
 #                                               person may not be able to find
 #   --app                                       a plain app window with no address bar
 
-$url = "http://127.0.0.1:5000"
+$url = "http://localhost:5000"   # localhost, not 127.0.0.1: face unlock (passkeys) needs a site name
 
 # Wait (up to 30 seconds) until the coach's server is ready.
 for ($i = 0; $i -lt 30; $i++) {
-  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 "$url/api/config" | Out-Null; break }
+  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 "http://127.0.0.1:5000/api/config" | Out-Null; break }
   catch { Start-Sleep -Seconds 1 }
 }
 

@@ -47,26 +47,46 @@ through the backup listener, see below).
 **Testing rule:** we use Google's free tier, where Google may use what we send
 to improve its products. Only ever use made-up numbers, never real finances.
 
-## The setup conversation
+## What happens when the app opens
 
-On first use the coach asks, one question per screen (or out loud, one at a time):
+1. **Face check (demo).** The camera turns on inside a scanning circle and the coach says
+   "look at your camera". As soon as a face is seen in a few frames in a row, the app
+   unlocks. If the camera or face check can't be used, or no face is seen in 20 seconds,
+   an **Unlock** button appears; any key, a click or saying "unlock" opens the app.
+   - It uses Google's MediaPipe face detector (`@mediapipe/tasks-vision` 0.10.14, loaded
+     from jsDelivr, model from Google's storage), running in the browser. The camera
+     picture never leaves the computer and nothing is saved; the camera turns off as soon
+     as the check ends.
+   - **This is face detection, not recognition: ANY face (or a photo of one) unlocks it.**
+     It is for the look and feel of the demo, not real security. Do not present it to
+     judges as security.
+   - **The secure option is still in the code:** passkeys with Windows Hello
+     (`/api/auth/register/*` and `/api/auth/login/*` in server.py, `passkeyRegister()` and
+     `passkeyUnlock()` in the page). Windows checks it is really you and the app only gets
+     a signed "yes"; it never sees a face. Tested end to end with Chrome's virtual
+     authenticator. To switch back, make `unlockFlow()` call those instead of `faceScan()`.
+2. **Privacy and consent (first time).** Read aloud and shown on screen: we never sell
+   your data; answers and questions go to Google's AI (Gemini and Gemma) and spoken words
+   go to ElevenLabs; while testing on Google's free service Google may use them to improve
+   its services; money answers are kept only while the app is open; the camera face check
+   stays on the computer and nothing is saved or sent; guidance, not regulated advice. Nothing is sent until you
+   say yes. The agreement is recorded in `data/consent.json`.
+3. **Five quick questions**, each read back to check: your name, money in each month
+   after tax, rent or mortgage, everything else you spend in a typical month, and savings.
+4. **"What do you need help with?"** Answer in your own words. **Gemma** writes your
+   personal plan from your numbers and the health check. If you mention a cost ("a laptop
+   for £900", "£30 a month"), the code works out what it means first and Gemma just
+   explains it. Gemma takes about a minute (it always "thinks" first), so the coach says
+   so and plays a soft tick while it waits. If Gemma fails, Gemini writes the plan and the
+   chat says so.
+5. Then it carries on listening: ask anything, or say "help".
 
-1. Your name
-2. Money in each month, after tax, and whether it changes month to month
-3. Rent or mortgage
-4. Other bills (energy, water, council tax, phone, insurance)
-5. Food and travel
-6. Other spending (the "wants")
-7. Debt repayments each month, and the total owed (only asked if you have debts)
-8. Savings
-9. A goal: what it is, how much, and by when (only asked if you have one)
-10. What you want help with: budget, a goal, a surprise bill, instalments or credit, or debt
-11. How you like to budget: the 50/30/20 rule, separate pots, or one simple weekly limit
+**Safety:** the money routes on the server only work after unlocking. The app locks after
+10 minutes without use (or when you say "lock the app") and the face check runs again.
+Clearing your answers needs a face check first.
 
-By voice, every figure and name is read back ("I heard £650. Is that right?")
-and you answer yes or no, because speech recognition can mishear numbers.
-Typing always works too. At the end it gives your money health score and offers
-your personal plan.
+The app runs at http://localhost:5000 (it moves you there automatically from 127.0.0.1),
+because passkeys need a site name.
 
 ## How the numbers are worked out (all in code, never by the AI)
 
@@ -140,8 +160,9 @@ The app is voice-first: it talks first and keeps listening by itself.
 | Say | What happens |
 |---|---|
 | "Read my balance", "How am I doing?", "What's my score?" | Reads a summary built in code: left over, score, what needs attention, 12-month outlook, how sure it is. Asks first if you are somewhere private or using headphones (once per session). |
-| "Set up my money" | The setup conversation, out loud. |
-| "My personal plan" | The coach's personal plan for what you want help with. |
+| "Set up my money" | The five questions, out loud. |
+| "My personal plan", "I need help", "New plan" | Asks what you need help with (or reuses your answer) and reads Gemma's plan. |
+| "Lock the app" | Locks it; say "unlock" or press any key, then look at the camera. |
 | "My rent is 650", "Set bills to 200", "I earn two thousand", "I owe 2000" | Changes one figure after you say yes. |
 | "Hide amounts" / "Show amounts", "Bigger text", "Go home", "Open coach", "Settings", "Repeat", "Help" | As it says. |
 | "Go to sleep" / "Hey coach" / "Goodbye" | Wait quietly / wake up / stop listening. |
@@ -184,11 +205,14 @@ free accounts have a monthly character allowance; the whole team shares it.
 - Accessibility: see "The screens". Not yet checked against all of WCAG 2.2 AA or with NVDA.
 - Privacy: hide amounts, clear my answers, private-or-headphones check before money is read aloud. No lock or consent screen yet.
 
+- Camera face check on opening (demo, any face unlocks, with an Unlock button fallback); passkeys with Windows Hello built and tested as the secure option; auto-lock, rate limits on passkey unlocks, face check before clearing data (goals 2 and 3).
+- Consent screen before anything is sent (goal 7, except encrypted storage).
+- Five-question setup, then "what do you need help with?" and a personal plan from Gemma.
+
 **Not started yet (in order)**
-1. Secure login: passkeys (WebAuthn) plus a hashed PIN backup.
-2. Auto-lock, rate limits, re-check before sensitive actions.
-3. Bills with due dates in the forecast.
-4. Consent screen before setup (must say what goes to Google and ElevenLabs), encrypted minimal storage (UK GDPR).
+1. A hashed app PIN as a backup for computers without Windows Hello.
+2. Bills with due dates in the forecast.
+3. Encrypted storage so answers can be kept between sessions (UK GDPR: minimum data, encrypted).
 5. Tests for the ethics rules (never recommend a specific loan or investment).
 6. Full WCAG 2.2 AA check and an NVDA or Narrator guide.
 7. If time allows: view-only trusted helper and recovery through a trusted contact.
